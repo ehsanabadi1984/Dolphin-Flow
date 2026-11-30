@@ -29,6 +29,7 @@ from workflow.models import (
     Workflow,
     WorkflowInstance,
     WorkflowMembership,
+    WorkflowPermission,
     WorkflowStep,
     WorkflowStepExecution,
     WorkflowTransition,
@@ -107,6 +108,13 @@ class WorkflowInstancePostAdapterIntegrationTests(TestCase):
             user=self.user,
             role=WorkflowMembership.Role.EXECUTOR,
             is_active=True,
+        )
+        WorkflowPermission.objects.create(
+            workflow=self.workflow,
+            step=self.step,
+            user=self.user,
+            action=WorkflowPermission.Action.EXECUTE,
+            effect=WorkflowPermission.Effect.ALLOW,
         )
         for field in (self.name_field, self.enabled_field, self.number_field):
             FieldAccess.objects.create(
