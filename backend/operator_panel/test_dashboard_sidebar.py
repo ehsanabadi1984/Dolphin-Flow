@@ -518,8 +518,8 @@ class DashboardTimelineRenderTests(DashboardSidebarBase):
 
 
 class AbandonedStartConsistencyTests(DashboardSidebarBase):
-    """F: abandoned starts are excluded consistently from the sidebar
-    badge, the dashboard active KPI/panel, and the my_processes page."""
+    """F: dashboard activity metrics remain meaningful-data based, while
+    My Processes includes every instance started by the current user."""
 
     def test_abandoned_start_excluded_everywhere(self):
         abandoned = self.create_active_instance(started_by=self.user)
@@ -545,7 +545,9 @@ class AbandonedStartConsistencyTests(DashboardSidebarBase):
         meaningful_number = f"{meaningful.pk}-{meaningful.started_at.strftime('%y%m%d')}"
         abandoned_number = f"{abandoned.pk}-{abandoned.started_at.strftime('%y%m%d')}"
         self.assertIn(f"<span>#{meaningful_number}</span>", content)
-        self.assertNotIn(f"<span>#{abandoned_number}</span>", content)
+        # A starter participates from instance creation, even before the
+        # first form/device/transition data is saved.
+        self.assertIn(f"<span>#{abandoned_number}</span>", content)
 
 
 class DashboardProcessSummaryTests(DashboardSidebarBase):
