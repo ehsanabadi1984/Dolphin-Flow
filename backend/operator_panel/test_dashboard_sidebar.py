@@ -827,8 +827,26 @@ class ActionabilityViewConsistencyTests(DashboardSidebarBase):
 
         client = self.get_client()
         response = client.get(reverse("operator_panel:dashboard"))
-        content = response.content.decode()
-        self.assertNotIn(f"#{instance.pk}", content)
+        # Assert against the actual dashboard data sources rather than
+        # searching the whole HTML, where an unrelated occurrence of the
+        # numeric ID can create a false positive.
+        for context_key in (
+            "next_best_actions",
+            "pending_actions",
+            "my_tasks",
+            "active_processes",
+            "waiting_for_others",
+            "unfinished_processes",
+        ):
+            listed_ids = {
+                item.pk
+                for item in (response.context.get(context_key) or [])
+            }
+            self.assertNotIn(
+                instance.pk,
+                listed_ids,
+                msg=f"Instance leaked into dashboard context: {context_key}",
+            )
 
         # The instance view really does deny access.
         response = client.get(
