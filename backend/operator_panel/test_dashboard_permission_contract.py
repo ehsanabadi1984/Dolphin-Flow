@@ -2,14 +2,14 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from workflow.models import (
-    Workflow,
     FormData,
+    Workflow,
     WorkflowInstance,
     WorkflowMembership,
     WorkflowPermission,
     WorkflowStep,
-    WorkflowStepExecution,
     WorkflowStepAssignmentHistory,
+    WorkflowStepExecution,
     WorkflowTransition,
     WorkflowTransitionExecution,
 )
@@ -129,7 +129,9 @@ class DashboardPermissionContractTests(TestCase):
 
         self.assertIn(self.instance.pk, self.my_process_ids())
 
-    def test_previous_assignee_from_assignment_history_sees_instance_without_membership(self):
+    def test_previous_assignee_from_assignment_history_sees_instance_without_membership(
+        self,
+    ):
         WorkflowMembership.objects.filter(
             workflow=self.workflow,
             user=self.user,
