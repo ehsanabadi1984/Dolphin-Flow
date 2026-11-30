@@ -279,6 +279,11 @@ class WorkflowStepAssignmentService:
                 workflow_step=step.assignment_source_step,
                 is_submitted=True,
             )
+            if source_executions.filter(submitted_at__isnull=True).exists():
+                raise ValidationError(
+                    "زمان تکمیل یکی از نوبت‌های مرحله مرجع ثبت نشده و ترتیب آن‌ها قابل اثبات نیست."
+                )
+
             # Resolve against the source history that existed when this
             # routing decision was made. A later completion of the same
             # source step (for example, another loop through the workflow)
@@ -296,10 +301,6 @@ class WorkflowStepAssignmentService:
                     )
                 source_executions = source_executions.filter(
                     submitted_at__lte=previous_execution.submitted_at
-                )
-            if source_executions.filter(submitted_at__isnull=True).exists():
-                raise ValidationError(
-                    "زمان تکمیل یکی از نوبت‌های مرحله مرجع ثبت نشده و ترتیب آن‌ها قابل اثبات نیست."
                 )
 
             if (
