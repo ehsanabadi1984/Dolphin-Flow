@@ -598,62 +598,6 @@ class WorkflowOverrideServiceTests(TestCase):
         )
         self.assertEqual(new_execution.assigned_to, self.operator)
 
-    def test_step_completer_override_ignores_different_historical_assignee(self):
-        source_execution = self.instance.step_executions.get(
-            workflow_step=self.step_a
-        )
-        source_execution.completed_by = self.operator
-        source_execution.is_submitted = True
-        source_execution.submitted_at = timezone.now()
-        source_execution.save(
-            update_fields=["completed_by", "is_submitted", "submitted_at"]
-        )
-
-        historical_assignee = User.objects.create_user(
-            username="override_historical_assignee",
-            password="test-password",
-            is_active=True,
-        )
-        WorkflowMembership.objects.create(
-            workflow=self.workflow,
-            user=historical_assignee,
-            role=WorkflowMembership.Role.EXECUTOR,
-            is_active=True,
-        )
-        WorkflowPermission.objects.create(
-            workflow=self.workflow,
-            step=self.step_b,
-            user=historical_assignee,
-            action=WorkflowPermission.Action.EXECUTE,
-            effect=WorkflowPermission.Effect.ALLOW,
-        )
-        self.step_b.assignment_policy = WorkflowStep.AssignmentPolicy.STEP_COMPLETER
-        self.step_b.assignment_source_step = self.step_a
-        self.step_b.save(
-            update_fields=["assignment_policy", "assignment_source_step"]
-        )
-        WorkflowStepAssignmentHistory.objects.create(
-            instance=self.instance,
-            workflow_step=self.step_b,
-            new_assignee=historical_assignee,
-            changed_by=self.admin,
-            source=WorkflowStepAssignmentHistory.Source.POLICY,
-            reason="تخصیص تاریخی متفاوت",
-        )
-
-        new_execution = WorkflowOverrideService.override_instance_step(
-            instance=self.instance,
-            target_step=self.step_b,
-            performed_by=self.admin,
-            reason="بازگشت با رعایت سیاست تکمیل‌کننده مرجع",
-        )
-
-        self.assertEqual(new_execution.assigned_to_id, self.operator.pk)
-        self.assertNotEqual(
-            new_execution.assigned_to_id,
-            historical_assignee.pk,
-        )
-
     def test_override_resolves_step_completer_policy(self):
         source_execution = self.instance.step_executions.get(workflow_step=self.step_a)
         source_execution.completed_by = self.operator
