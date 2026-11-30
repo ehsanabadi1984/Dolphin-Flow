@@ -138,7 +138,7 @@ class DependentFieldOptionsAuthorizationTests(TestCase):
             field=self.child_field,
             step=self.step,
             user=self.user,
-        ).update(can_view=False)
+        ).update(can_view=False, can_edit=False)
 
         response = self.client.get(
             reverse("operator_panel:dependent_field_options"),
