@@ -1183,6 +1183,74 @@ class WorkflowExecutionTests(TestCase):
             ).exists()
         )
 
+    def test_step_completer_uses_instance_starter_when_reference_is_first_step(self):
+        # Both users may start this workflow, but only self.user starts this
+        # particular instance. The second step is completed by another user.
+        self.grant_start_permission()
+        WorkflowPermission.objects.create(
+            workflow=self.workflow,
+            user=self.destination_user,
+            action=WorkflowPermission.Action.START,
+            effect=WorkflowPermission.Effect.ALLOW,
+        )
+        self.grant_transition_permission(self.transition_one)
+        WorkflowPermission.objects.create(
+            workflow=self.workflow,
+            transition=self.transition_two,
+            user=self.destination_user,
+            action=WorkflowPermission.Action.TRANSITION,
+            effect=WorkflowPermission.Effect.ALLOW,
+        )
+
+        self.step_one.assignment_policy = WorkflowStep.AssignmentPolicy.INSTANCE_STARTER
+        self.step_one.save(update_fields=["assignment_policy"])
+        self.step_two.assignment_policy = WorkflowStep.AssignmentPolicy.FIXED
+        self.step_two.assigned_to = self.destination_user
+        self.step_two.save(update_fields=["assignment_policy", "assigned_to"])
+        self.step_three.assignment_policy = (
+            WorkflowStep.AssignmentPolicy.STEP_COMPLETER
+        )
+        self.step_three.assignment_source_step = self.step_one
+        self.step_three.save(
+            update_fields=["assignment_policy", "assignment_source_step"]
+        )
+
+        instance = self.start_instance()
+        first_execution = WorkflowStepExecution.objects.get(
+            instance=instance,
+            workflow_step=self.step_one,
+        )
+        self.assertEqual(instance.started_by_id, self.user.pk)
+        self.assertEqual(first_execution.assigned_to_id, self.user.pk)
+
+        WorkflowExecutionService.execute_transition(
+            instance=instance,
+            transition=self.transition_one,
+            user=self.user,
+        )
+        WorkflowExecutionService.execute_transition(
+            instance=instance,
+            transition=self.transition_two,
+            user=self.destination_user,
+        )
+
+        instance.refresh_from_db()
+        first_execution.refresh_from_db()
+        second_execution = WorkflowStepExecution.objects.get(
+            instance=instance,
+            workflow_step=self.step_two,
+        )
+        third_execution = WorkflowStepExecution.objects.get(
+            instance=instance,
+            workflow_step=self.step_three,
+        )
+
+        self.assertEqual(first_execution.completed_by_id, self.user.pk)
+        self.assertEqual(second_execution.completed_by_id, self.destination_user.pk)
+        self.assertEqual(third_execution.assigned_to_id, self.user.pk)
+        self.assertNotEqual(third_execution.assigned_to_id, self.destination_user.pk)
+        self.assertEqual(instance.current_step_id, self.step_three.pk)
+
     def test_step_completer_assigns_latest_reference_step_completer_in_full_cycle(self):
         self.grant_start_permission()
         self.grant_transition_permission(self.transition_one)
