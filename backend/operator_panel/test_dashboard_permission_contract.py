@@ -287,6 +287,13 @@ class DashboardPermissionContractTests(TestCase):
     def test_view_and_execute_make_instance_actionable(self):
         self.grant_view()
         self.grant_execute()
+        WorkflowStepExecution.objects.create(
+            instance=self.instance,
+            workflow_step=self.step,
+            performed_by=self.other_user,
+            assigned_to=self.user,
+            is_submitted=False,
+        )
 
         self.assertIn(self.instance.pk, self.accessible_ids())
         self.assertIn(self.instance.pk, self.actionable_ids())
