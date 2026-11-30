@@ -275,25 +275,40 @@ class WorkflowStepAssignmentServiceTests(TestCase):
         )
         self.assertEqual(resolved.pk, self.candidate_b.pk)
 
-    def test_step_completer_does_not_trust_an_older_explicit_execution(self):
+    def test_step_completer_uses_latest_source_completion_before_routing_execution(self):
         self.step.assignment_policy = WorkflowStep.AssignmentPolicy.STEP_COMPLETER
         self.step.assignment_source_step = self.source_step
         self.step.save()
-        older = self.make_execution(
+        earlier_source = self.make_execution(
             self.source_step,
             completed_by=self.candidate_a,
         )
-        self.make_execution(
+        routing_execution = self.make_execution(
+            self.step,
+            completed_by=self.starter,
+        )
+        later_unrelated_source = self.make_execution(
             self.source_step,
             completed_by=self.candidate_b,
         )
+        WorkflowStepExecution.objects.filter(pk=earlier_source.pk).update(
+            submitted_at=timezone.now() - timezone.timedelta(minutes=3)
+        )
+        WorkflowStepExecution.objects.filter(pk=routing_execution.pk).update(
+            submitted_at=timezone.now() - timezone.timedelta(minutes=2)
+        )
+        WorkflowStepExecution.objects.filter(pk=later_unrelated_source.pk).update(
+            submitted_at=timezone.now() - timezone.timedelta(minutes=1)
+        )
+        routing_execution.refresh_from_db()
+
         resolved = WorkflowStepAssignmentService.resolve_assignee(
             workflow=self.workflow,
             step=self.step,
             instance=self.instance,
-            previous_execution=older,
+            previous_execution=routing_execution,
         )
-        self.assertEqual(resolved.pk, self.candidate_b.pk)
+        self.assertEqual(resolved.pk, self.candidate_a.pk)
 
     def test_step_completer_does_not_fall_back_when_latest_completion_has_no_completer(self):
         self.step.assignment_policy = WorkflowStep.AssignmentPolicy.STEP_COMPLETER
