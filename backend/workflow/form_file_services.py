@@ -16,6 +16,7 @@ from .file_lifecycle_services import FileLifecycleService
 from .form_services import DynamicFormService
 from .models import RepeatableRow
 from .permission_context import PermissionContext
+from .instance_participation import user_participates_in_instance
 from .form_draft_diff_services import RowReference, RowReferenceKind
 from .models import (
     FormData,
@@ -574,13 +575,13 @@ def file_field_definitions(request, instance_id):
         pk=instance_id,
     )
     read_context_step = instance.current_step
+    pending_acceptance_id = request.GET.get("pending_acceptance_id")
 
-    if WorkflowMembership.objects.filter(
-        workflow=instance.workflow,
-        user=request.user,
-        is_active=True,
-    ).exists():
-        read_context_step = instance.current_step
+    if pending_acceptance_id:
+        # The dedicated pending-acceptance queue check below is the authority
+        # for this read-only context; do not substitute workflow membership.
+        step_for_view = read_context_step
+    elif user_participates_in_instance(request.user, instance):
         if read_context_step is None:
             final_execution = (
                 instance.step_executions
@@ -603,8 +604,6 @@ def file_field_definitions(request, instance_id):
             instance=instance,
         )
         step_for_view = instance.current_step
-
-    pending_acceptance_id = request.GET.get("pending_acceptance_id")
     if pending_acceptance_id:
         try:
             pending_acceptance_id = int(pending_acceptance_id)
