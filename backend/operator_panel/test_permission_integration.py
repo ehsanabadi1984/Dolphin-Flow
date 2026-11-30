@@ -57,6 +57,10 @@ class PermissionIntegrationTests(TestCase):
             is_active=True,
         )
 
+        # A successful transition must also be able to assign its destination.
+        self.step_two.assigned_to = self.other_user
+        self.step_two.save(update_fields=["assigned_to"])
+
         WorkflowMembership.objects.create(
             workflow=self.workflow,
             user=self.user,
@@ -166,6 +170,11 @@ class PermissionIntegrationTests(TestCase):
             user=self.user,
             action=WorkflowPermission.Action.TRANSITION,
             transition=self.transition,
+        )
+        self.grant_permission(
+            user=self.other_user,
+            action=WorkflowPermission.Action.EXECUTE,
+            step=self.step_two,
         )
 
         response = self.client.post(
