@@ -1,6 +1,6 @@
 # طراحی مسیریابی پویا و اجرای شاخه‌های موازی در Workflow
 
-- نسخه سند: 1.4
+- نسخه سند: 1.5
 - وضعیت: مرجع زنده تصمیم‌گیری و اجرای پروژه؛ تصمیم‌های قطعی، موارد باز و وضعیت پیاده‌سازی باید طبق بخش 27 از هم تفکیک شوند.
 - تاریخ: 2026-11-30
 - شاخه مرجع: `feature/unidentified-device-without-identifier`
@@ -1113,6 +1113,48 @@ Assignment Policy همواره از Step مقصد خوانده می‌شود، �
 
 ---
 
+
+### 29.19 ممیزی تکمیلی تست‌ها، مسیرهای داده و فرض‌های current_step
+
+**وضعیت ممیزی:** دور تکمیلی فقط‌خواندنی در تاریخ 2026-11-30 روی HEAD شاخه feature/unidentified-device-without-identifier برابر با 7777ac74762729a5f90c5b6617085acd91711cf4 انجام شد. فایل‌های کد و تست بررسی شدند؛ هیچ کد، Migration، داده یا محیطی تغییر نکرد و تستی اجرا نشد. این ممیزی، بررسی ایستا و ساختاری است و نتیجه اجرای واقعی تست‌ها محسوب نمی‌شود.
+
+#### ماتریس تکمیلی
+
+| محور | آنچه اکنون وجود دارد | پوشش تست/قابلیت قابل استفاده مجدد | شکاف یا ریسک برای نسخه موازی |
+|---|---|---|---|
+| رگرسیون تک‌مسیره: Submit و Transition | مسیر اجرا با یک WorkflowInstance.current_step و یک Execution ارسال‌نشده برای همان Step کار می‌کند. سرویس، نبودن یا چند Execution فعال را خطا می‌گیرد. عملیات Submit/Accept/Reject و Override از تراکنش و قفل Instance استفاده می‌کنند. | test_workflow_execution.py پوشش چرخه Submit، Transition، Assignment مقصد، Finish، Accept/Reject، مجوزها، نبودن/تعدد Execution فعال و هم‌زمانی Submit/Override را دارد. این تست‌ها پایه مهم حفظ رفتار تک‌مسیره‌اند. | باید همین قراردادها برای هر Branch مستقل بازتعریف شوند؛ تست‌های فعلی فقط یک current step برای Instance را اثبات می‌کنند. تست رگرسیون تک‌مسیره باید پس از افزودن Branch بدون تغییر نتیجه باقی بماند. |
+| رگرسیون ذخیره پیش‌نویس فرم | FormDraftSaveService در تراکنش، ردیف Instance را قفل می‌کند؛ سپس وضعیت فعال، تعلق Step به Workflow، برابری Step با instance.current_step، Execution ارسال‌نشده و مسئول فعال را اعتبارسنجی می‌کند. تغییرات FormData، ردیف‌های تکرارشونده و دستگاه‌ها در همان تراکنش اعمال می‌شوند. | test_form_draft_save_services.py برای فیلد عادی، diff گروه‌های تکرارشونده، ساخت/ویرایش/حذف سلسله‌مراتبی، چند دستگاه مستقل، جلوگیری از cross-link، rollback، مجوزهای گروه/فیلد، مسئول فعال و Step غیرجاری تست دارد. | ورودی Save باید Branch/Execution هدف را مشخص کند؛ اعتبارسنجی صرفاً با current_step کافی نیست. باید تست شود Save یک Branch داده Branch دیگر را تغییر ندهد و هم‌زمانی دو Branch باعث lost update نشود. |
+| مسیرهای فرعی دستگاه | InstanceDevice با ForeignKey به WorkflowInstance ذخیره می‌شود و ردیف گروه DEVICE با OneToOne به InstanceDevice وصل است. داده‌های دستگاه موجود/جدید، مدل، نوع، IMEI، شرح مشکل و وضعیت در سطح Instance قرار دارند. | تست‌های FormDraftDeviceCreate/Update و InstanceDevice، ساخت با/بدون شناسه، resolve کردن IMEI، تغییر مدل، جلوگیری از دستگاه تکراری در یک Instance، چند دستگاه و حفظ زیردرخت‌های مستقل را پوشش می‌دهند. | Device و ردیف DEVICE هنوز Branch owner ندارند. باید مالکیت Branch برای ردیف، InstanceDevice و داده‌های فرزند مشخص شود؛ یکتایی فعلی (instance, device) در صورت نیاز به ثبت همان Device در چند Branch باید آگاهانه بازبینی شود، نه اینکه تصادفاً تضعیف شود. |
+| مسیرهای فرعی فایل | FormFile به FormData و FormField متصل است و row_id ردیف تکرارشونده را نگه می‌دارد. مسیر ذخیره‌سازی فایل نیز با Instance ID آغاز می‌شود. جایگزینی/حذف فایل و مدیریت SharedFileAsset از چرخه عمر مرکزی استفاده می‌کنند. | test_form_file_services.py آپلود در ردیف‌های تو‌در‌تو، نگاشت row ID، اعتبارسنجی فایل الزامی، مجوز مشاهده/ویرایش، حذف Storage پس از Commit، rollback، جایگزینی و حفظ فایل‌های Share‌شده را پوشش می‌دهد. | فایل به Branch متصل نیست. endpointهای تعریف/خواندن/حذف فایل و مجوز آن‌ها Step جاری Instance یا Step مقصد Transition پذیرش را مبنا می‌گیرند. باید Branch scope در جست‌وجو و مجوز فایل اعمال شود و آزمون عدم دسترسی متقاطع اضافه شود. |
+| کارتابل و Pending Actions | _active_execution_assigned_to، Execution ارسال‌نشده‌ای را با شرط workflow_step_id = current_step_id پیدا می‌کند. assigned_tasks و شمارنده my_tasks از همین predicate استفاده می‌کنند. pending_actions فهرست Instanceهای قابل اقدام ولی غیرمسئول فعلی را می‌سازد. | تست‌های test_process_views.py، test_dashboard_sidebar.py و test_dashboard_permission_contract.py مسئول فعال، تفکیک VIEW/EXECUTE، عضویت، شمارنده‌ها و فهرست فرآیندها را پوشش می‌دهند. | در مدل موازی یک Instance ممکن است چند Execution قابل اقدام داشته باشد. کوئری باید به‌جای یک Instance با current_step، Branch/Executionهای فعال را پیدا کند؛ UI نیز باید بتواند یک Instance را با چند وظیفه مستقل نمایش دهد، بدون حذف یا ادغام ناخواسته وظایف. |
+| صف Pending Acceptance | صف PendingAcceptanceQueueService Transitionهای Pending را با مجوز ACCEPT/REJECT، عضویت فعال، وضعیت Instance و فعال‌بودن Transition/Step مقصد فیلتر می‌کند. | تست‌های صف و endpoint، مجوزهای user/role و DENY، عضویت غیرفعال، وضعیت‌های غیرمجاز، جلوگیری از resolve دوباره و چرخه کامل Accept/Reject را پوشش می‌دهند. | هر Pending Transition باید به Branch مبدأ/مقصد و Split مربوط قابل انتساب باشد. پذیرش یا رد یک Branch نباید وضعیت Branch دیگر را جابه‌جا کند. |
+| My Processes در برابر My Tasks | my_processes_queryset بر عضویت فعال در Workflow و معنادار بودن Instance تکیه دارد؛ Assigned Tasks بر Execution ارسال‌نشده، مسئول و مجوز اقدام. این دو فهرست عمداً مفهوم یکسانی ندارند. | تست‌های Dashboard و Process Views تفاوت عضویت، مشاهده، مسئولیت و مجوز اقدام را پوشش می‌دهند. | در نسخه Branch باید همین تفکیک حفظ شود: دیدن یک Instance توسط عضو Workflow به معنی ایجاد Instance دوم یا داشتن Task نیست. تست دو کاربر/دو Branch باید این تفاوت را تثبیت کند. |
+| فرض‌های پنهان current_step | در سرویس Submit فرم، Save فرم، PermissionContext، نمایش/ذخیره/حذف فایل، بازسازی فرم، نمایش فرآیند، جست‌وجوی My Processes، Assigned Tasks، شمارنده‌های داشبورد، Pending Actions و بخشی از Timeline/Override، current_step زمینه انتخاب Execution، مجوز یا نمایش است. | ساختار فعلی برای Workflow تک‌مسیره منسجم است و تست‌های فعلی قرارداد یک Step جاری را تثبیت می‌کنند. | در طراحی Branch باید هر مصرف current_step طبقه‌بندی شود: (الف) نیازمند Branch جاری/انتخاب‌شده، (ب) نیازمند مجموعه Executionهای فعال، (ج) صرفاً سازگاری UI تک‌مسیره، یا (د) اطلاعات تاریخی Instance. جایگزینی کورکورانه current_step با Branch مجاز نیست. |
+
+#### یافته‌های تکمیلی
+
+1. تست‌های فعلی رگرسیون تک‌مسیره را در چند لایه پوشش می‌دهند، اما تست اجرای موازی ندارند. وجود تست‌های متعدد برای مسیرهای قدیمی به معنی آمادگی آن‌ها برای Branch نیست؛ آن‌ها باید به‌عنوان baseline حفظ شوند.
+2. قفل Instance در Save فرم یک سازوکار هماهنگی است، نه مدل مالکیت داده. این قفل جلوی برخی تداخل‌های هم‌زمان روی یک Instance را می‌گیرد، اما نمی‌گوید هر فیلد/ردیف متعلق به کدام Branch است و جایگزین کنترل نسخه یا سیاست merge نیست.
+3. ذخیره دستگاه و فایل از فرم عادی جداست، اما از همان مالکیت Instance پیروی می‌کند. بنابراین طراحی BranchData باید هر سه سطح FormData، RepeatableRow/InstanceDevice و FormFile را پوشش دهد؛ طراحی صرفاً برای JSON فرم ناقص خواهد بود.
+4. کاهش current_step به یک فیلد نمایشی کافی نیست. بخش‌های Permission، Save، Submit، File Access، Dashboard، Pending Acceptance و Timeline از آن برای تصمیم عملیاتی استفاده می‌کنند؛ قرارداد Branch context باید در لایه سرویس و query اعمال شود.
+5. My Processes نباید به Assigned Tasks تبدیل شود. اولی مجموعه Instanceهای قابل انتساب به عضویت کاربر است؛ دومی وظایف قابل اقدام بر اساس مسئولیت اجرای فعال است. نمایش یک Instance برای چند عضو Workflow به‌تنهایی نشانه ساخت Instance تکراری نیست.
+6. پوشش concurrency فعلی به سطح Instance محدود است. تست‌های رقابت Submit/Override و Accept/Reject وجود دارند، اما رقابت Save دو Branch، Submit هم‌زمان دو Branch، ایجاد تکراری Branch در Submit مجدد Split و استقلال Accept/Reject میان Branchها هنوز تست ندارند.
+7. یک مورد ناسازگاری در تست orchestration Submit فرم مشاهده شد: تست test_form_draft_submit_services.py متد FormDraftSubmitService.validate را بدون آرگومان user فراخوانی می‌کند، درحالی‌که امضای فعلی سرویس user را الزامی اعلام می‌کند. چون تستی اجرا نشده، وضعیت شکست عملی آن در این ممیزی تأیید نشده؛ پیش از اتکا به این تست باید امضا و فراخوانی آن هم‌تراز شوند.
+
+#### تست‌های پذیرش تکمیلی لازم برای نسخه موازی
+
+- حفظ بدون تغییر رفتار Workflow تک‌مسیره در Start، Save، Submit، Transition، Finish، Accept/Reject، Override، Timeline و کارتابل.
+- دو Branch فعال در یک Instance با دو مسئول متفاوت؛ هر مسئول فقط Task مربوط به Branch خودش را ببیند و اجرا کند.
+- ذخیره هم‌زمان داده در دو Branch بدون overwrite یا نشت داده.
+- جداسازی ردیف‌های تکرارشونده، زیردرخت دستگاه و فایل‌های پیوست میان Branchها.
+- کنترل دسترسی مستقیم به URL فایل و endpointهای فایل برای جلوگیری از دسترسی به Branch دیگر.
+- نمایش چند Task از یک Instance در کارتابل و حفظ یک ردیف Instance در My Processes.
+- Accept/Reject مستقل Transitionهای Pending در دو Branch.
+- Submit مجدد Split با idempotency و بدون ایجاد Branch/Execution تکراری.
+- حفظ Timeline تاریخی تک‌مسیره و امکان فیلتر تاریخچه بر اساس Branch پس از توسعه.
+
+**جمع‌بندی این دور:** ممیزی تکمیلی نشان می‌دهد نسخه اول موازی باید قرارداد Branch را در چهار سطح به‌هم‌پیوسته تعریف کند: اجرای Step، مالکیت داده فرم/دستگاه/فایل، دامنه Permission و Queryهای کارتابل. Assignment، اعتبارسنجی، تراکنش‌ها، قفل‌ها، چرخه عمر فایل و قواعد مجوز فعلی قابل استفاده مجددند؛ اما استفاده مجدد باید با context صریح Branch انجام شود. این نتیجه هنوز مدل فیزیکی Branch یا Join را تعیین نمی‌کند.
+
 ## 30. دفتر پیگیری تصمیم و اجرا
 
 این جدول باید در هر مرحله به‌روز شود و وضعیت واقعی کار را نشان دهد.
@@ -1121,7 +1163,7 @@ Assignment Policy همواره از Step مقصد خوانده می‌شود، �
 |---|---|---|---|
 | SCOPE-01 | محدوده نسخه اول | مصوب در 2026-11-30؛ بخش 29.13 | استخراج برنامه اجرایی نسخه اول و معیارهای پذیرش |
 | CLASSIFY-01 | طبقه‌بندی تصمیم‌های معماری موجود | ثبت‌شده در بخش 29.14؛ تصمیم‌های قبلی حذف نشده‌اند | تبدیل موارد ضروری نسخه اول به قرارداد فنی و تست پذیرش |
-| AUDIT-01 | ممیزی read-only شش حوزه اصلی | دور اول در 2026-11-30 روی HEAD `f472c9b96a9de1dfbfd7f53c5d9213f731bc7b5f` ثبت شد؛ بخش 29.18. هیچ کد یا تستی تغییر/اجرا نشد | مرور تست‌ها و مسیرهای فرعی، سپس تصویب قرارداد فنی حداقلی Branch/Join |
+| AUDIT-01 | ممیزی read-only شش حوزه اصلی و دور تکمیلی | دو دور ممیزی ساختاری در 2026-11-30 ثبت شدند؛ دور اول در بخش 29.18 و دور تکمیلی روی HEAD `7777ac74762729a5f90c5b6617085acd91711cf4` در بخش 29.19. هیچ کد یا تستی تغییر/اجرا نشد | مرور یافته‌ها و تصویب ماتریس نهایی؛ سپس طراحی حداقلی Branch/Join |
 | UI-01 | قرارداد و اصلاح فرم تنظیم Step | نیازمند طراحی نهایی | قرارداد مصوب، تغییر کد و تست |
 | UI-02 | قرارداد و اصلاح فرم Override | نیازمند طراحی نهایی | قرارداد مصوب، تغییر کد و تست |
 | ROUTE-01 | انتخاب یک/چند Transition و اعتبارسنجی سمت سرور | طراحی مفهومی ثبت شده | قرارداد payload و تصمیم‌های باز |
@@ -1132,9 +1174,9 @@ Assignment Policy همواره از Step مقصد خوانده می‌شود، �
 | BRANCH-02 | اعتبار نتیجه و وابستگی داده‌ای Branchها | استقلال Execution Status و Result Validity، بازبینی بر اساس وابستگی واقعی و رفتار اجرای مجدد تصویب شد؛ قرارداد ثبت وابستگی نسخه‌دار نیز تصویب شد | مدل فیزیکی داده، الگوریتم revalidation و مرز توقف مسیر |
 | DATA-VALIDITY-01 | جلوگیری از استفاده Join از نتیجه منسوخ | اصل عدم پذیرش نتیجه STALE یا وابستگی نامشخص تصویب شد | ادغام با سیاست کامل Join و تست‌های پذیرش |
 | DEPENDENCY-CHAIN-01 | انتشار وابستگی‌های زنجیره‌ای و تجمیع تغییرها | اصول معماری مصوب و حفظ‌شده؛ پیاده‌سازی کامل به فاز بعد موکول شد | نیازسنجی مستقل، سپس الگوریتم صف/worker، مرز تراکنش و قفل، طبقه‌بندی خطا، Retry، بازیابی، مجوزها، مقایسه معنایی خروجی و مدل فیزیکی revision/manifest |
-| FORM-01 | محدوده داده و دسترسی فرم در شاخه‌ها | ممیزی ساختاری انجام شد؛ FormData و RepeatableRow/Device در سطح Instance هستند و Branch isolation ندارند؛ بخش 29.18 | تعیین داده مشترک/مختص Branch، مالکیت داده، isolation و کنترل lost update |
+| FORM-01 | محدوده داده و دسترسی فرم در شاخه‌ها | دور تکمیلی تأیید کرد FormData، RepeatableRow، InstanceDevice و FormFile به Instance/FormData متصل‌اند و Branch isolation ندارند؛ بخش 29.19 | تعیین داده مشترک/مختص Branch، مالکیت داده، isolation و کنترل lost update |
 | TIMELINE-01 | تاریخچه Routing/Branch/Join | Timeline فعلی Instance-level است و Branch/Split ID ندارد؛ ممیزی در بخش 29.18 | قرارداد رویداد Branch/Split/Join و حفظ سازگاری Timeline فعلی |
-| INBOX-01 | کارتابل و pending actions در شاخه‌ها | کوئری‌های فعلی به current_step واحد Instance متکی‌اند؛ My Processes عضویت‌محور است؛ ممیزی در بخش 29.18 | کوئری Branch-aware و تست تفکیک My Processes، Assigned Tasks و Pending Acceptance |
+| INBOX-01 | کارتابل و pending actions در شاخه‌ها | دور تکمیلی وابستگی _active_execution_assigned_to، assigned_tasks، pending_actions و صف Pending Acceptance به current_step/Transition را ثبت کرد؛ My Processes عضویت‌محور است؛ بخش 29.19 | کوئری Branch-aware و تست تفکیک My Processes، Assigned Tasks و Pending Acceptance |
 
 ---
 
