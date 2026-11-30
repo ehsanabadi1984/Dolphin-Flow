@@ -11,6 +11,8 @@ from workflow.models import (
     WorkflowMembership,
     WorkflowPermission,
     WorkflowStep,
+    WorkflowStepAssignmentHistory,
+    WorkflowInstanceEvent,
     WorkflowStepExecution,
     WorkflowTransition,
     WorkflowTransitionExecution,
@@ -331,6 +333,48 @@ def _meaningful_instance_q():
     )
 
 
+def _instance_participation_q(user):
+    """Match instances the user started or genuinely participated in.
+
+    Participation is derived only from records belonging to the instance:
+    execution responsibility/actions, assignment history, audit events, or
+    transition actions. Workflow membership and VIEW permission are not
+    participation signals.
+    """
+    step_execution = WorkflowStepExecution.objects.filter(
+        instance_id=OuterRef("pk"),
+    ).filter(
+        Q(assigned_to=user)
+        | Q(performed_by=user)
+        | Q(completed_by=user)
+    )
+    assignment_history = WorkflowStepAssignmentHistory.objects.filter(
+        instance_id=OuterRef("pk"),
+    ).filter(
+        Q(previous_assignee=user)
+        | Q(new_assignee=user)
+        | Q(changed_by=user)
+    )
+    instance_event = WorkflowInstanceEvent.objects.filter(
+        instance_id=OuterRef("pk"),
+    ).filter(
+        Q(actor=user)
+        | Q(assigned_to=user)
+    )
+    transition_execution = WorkflowTransitionExecution.objects.filter(
+        instance_id=OuterRef("pk"),
+        performed_by=user,
+    )
+
+    return (
+        Q(started_by=user)
+        | Q(Exists(step_execution))
+        | Q(Exists(assignment_history))
+        | Q(Exists(instance_event))
+        | Q(Exists(transition_execution))
+    )
+
+
 def _actionability_annotations(user):
     """Return the DB-side annotations needed by dashboard authorization."""
     transition_user_allow = WorkflowPermission.objects.filter(
@@ -582,17 +626,14 @@ class DashboardService:
         )
 
     def my_processes_queryset(self):
-        # "My Processes" is a membership-based process list. The form
-        # itself remains responsible for enforcing the operator's VIEW
-        # permissions at workflow/field/group level.
+        # Membership only grants workflow-level eligibility; it does not make
+        # every instance of that workflow belong to the member. VIEW checks
+        # remain in the instance/detail authorization path.
         return (
             WorkflowInstance.objects
-            .filter(
-                workflow__is_active=True,
-                workflow__memberships__user=self.user,
-                workflow__memberships__is_active=True,
-            )
+            .filter(workflow__is_active=True)
             .filter(_meaningful_instance_q())
+            .filter(_instance_participation_q(self.user))
             .select_related("workflow", "current_step")
             .distinct()
         )
