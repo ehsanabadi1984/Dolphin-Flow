@@ -82,6 +82,26 @@ class WorkflowStepAssignmentService:
         if not instance or instance.workflow_id != workflow.pk:
             raise ValidationError("نمونه فرآیند با فرآیند مرحله مقصد هم‌خوانی ندارد.")
 
+        # Administrative re-entry must honor the target step's configured
+        # assignment policy. Historical assignee preservation is only a
+        # compatibility rule for PREVIOUS_COMPLETER_SELECTS; otherwise it
+        # could override FIXED, INSTANCE_STARTER, STEP_COMPLETER, or AUTO_SINGLE
+        # and make an unrelated historical operator the active assignee.
+        if step.assignment_policy != WorkflowStep.AssignmentPolicy.PREVIOUS_COMPLETER_SELECTS:
+            try:
+                assignee = WorkflowStepAssignmentService.resolve_assignee(
+                    workflow=workflow,
+                    step=step,
+                    instance=instance,
+                )
+            except ValidationError as exc:
+                return {
+                    "required": True,
+                    "assignee": None,
+                    "reason": str(exc),
+                }
+            return {"required": False, "assignee": assignee, "reason": ""}
+
         # The latest entry event is authoritative, including when its assignee
         # snapshot is empty or its user is no longer eligible. Never fall back
         # to an older assignee in that case.
