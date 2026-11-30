@@ -521,7 +521,7 @@ class AbandonedStartConsistencyTests(DashboardSidebarBase):
     """F: dashboard activity metrics remain meaningful-data based, while
     My Processes includes every instance started by the current user."""
 
-    def test_abandoned_start_excluded_everywhere(self):
+    def test_abandoned_start_remains_visible_in_my_processes(self):
         abandoned = self.create_active_instance(started_by=self.user)
         meaningful = self.create_active_instance(started_by=self.user)
         FormData.objects.create(instance=meaningful, data={"note": "x"})
