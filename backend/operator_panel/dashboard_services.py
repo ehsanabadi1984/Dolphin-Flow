@@ -10,10 +10,10 @@ from workflow.models import (
     WorkflowInstance,
     WorkflowMembership,
     WorkflowPermission,
-    WorkflowStep,
-    WorkflowStepExecution,
-    WorkflowStepAssignmentHistory,
     WorkflowInstanceEvent,
+    WorkflowStep,
+    WorkflowStepAssignmentHistory,
+    WorkflowStepExecution,
     WorkflowTransition,
     WorkflowTransitionExecution,
 )
