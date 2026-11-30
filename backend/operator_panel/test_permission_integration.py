@@ -127,6 +127,35 @@ class PermissionIntegrationTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
+    def test_direct_instance_url_requires_participation_or_manage_permission(self):
+        instance = WorkflowInstance.objects.create(
+            workflow=self.workflow,
+            current_step=self.step_one,
+            started_by=self.other_user,
+            status=WorkflowInstance.Status.ACTIVE,
+        )
+        self.client.force_login(self.user)
+        detail_url = reverse(
+            "operator_panel:workflow_instance",
+            args=[instance.pk],
+        )
+
+        # A broad VIEW permission alone must not expose an unrelated instance.
+        self.grant_permission(
+            user=self.user,
+            action=WorkflowPermission.Action.VIEW,
+        )
+        response = self.client.get(detail_url)
+        self.assertEqual(response.status_code, 403)
+
+        # Explicit workflow management permission is the administrative bypass.
+        self.grant_permission(
+            user=self.user,
+            action=WorkflowPermission.Action.MANAGE,
+        )
+        response = self.client.get(detail_url)
+        self.assertEqual(response.status_code, 200)
+
     def test_my_process_routes_require_instance_participation_not_membership(self):
         instance = WorkflowInstance.objects.create(
             workflow=self.workflow,
