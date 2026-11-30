@@ -336,9 +336,11 @@ def _meaningful_instance_q():
 def _instance_participation_q(user):
     """Match instances the user started or genuinely participated in.
 
-    Participation is derived only from records belonging to the instance:
-    execution responsibility/actions, assignment history, audit events, or
-    transition actions. Workflow membership and VIEW permission are not
+    Participation is derived only from execution responsibility/actions,
+    assignee snapshots/history, and transition actions belonging to this
+    instance. Audit actors (for example, an administrator changing the route
+    or assignment) are not participants merely because they performed the
+    administrative change. Workflow membership and VIEW permission are not
     participation signals.
     """
     step_execution = WorkflowStepExecution.objects.filter(
@@ -353,13 +355,13 @@ def _instance_participation_q(user):
     ).filter(
         Q(previous_assignee=user)
         | Q(new_assignee=user)
-        | Q(changed_by=user)
     )
+    # STEP_ENTERED stores the assignee snapshot even if its execution record
+    # is later unavailable. The event actor is audit metadata, not execution
+    # participation (notably for administrative OVERRIDE events).
     instance_event = WorkflowInstanceEvent.objects.filter(
         instance_id=OuterRef("pk"),
-    ).filter(
-        Q(actor=user)
-        | Q(assigned_to=user)
+        assigned_to=user,
     )
     transition_execution = WorkflowTransitionExecution.objects.filter(
         instance_id=OuterRef("pk"),
@@ -632,7 +634,6 @@ class DashboardService:
         return (
             WorkflowInstance.objects
             .filter(workflow__is_active=True)
-            .filter(_meaningful_instance_q())
             .filter(_instance_participation_q(self.user))
             .select_related("workflow", "current_step")
             .distinct()
