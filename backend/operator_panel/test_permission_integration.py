@@ -91,6 +91,7 @@ class PermissionIntegrationTests(TestCase):
             instance=instance,
             workflow_step=self.step_one,
             performed_by=self.other_user,
+            assigned_to=self.user,
         )
         return instance
 
@@ -155,6 +156,11 @@ class PermissionIntegrationTests(TestCase):
         self.grant_permission(
             user=self.user,
             action=WorkflowPermission.Action.VIEW,
+        )
+        self.grant_permission(
+            user=self.user,
+            action=WorkflowPermission.Action.EXECUTE,
+            step=self.step_one,
         )
         self.grant_permission(
             user=self.user,
