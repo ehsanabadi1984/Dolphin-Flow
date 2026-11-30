@@ -15,6 +15,7 @@ from workflow.repeatable_row_read_services import RepeatableRowReadService
 from workflow.authorization import WorkflowAuthorizationService
 from workflow.permission_context import PermissionContext
 from workflow.history_permissions import HISTORY_ACTION
+from workflow.instance_participation import user_participates_in_instance
 from workflow.models import (
     DeviceModel,
     DeviceIdentifier,
@@ -185,14 +186,9 @@ def dependent_field_options(request):
     )
 
     if request.GET.get("source") == "my_processes":
-        is_workflow_member = WorkflowMembership.objects.filter(
-            workflow=instance.workflow,
-            user=request.user,
-            is_active=True,
-        ).exists()
-        if not is_workflow_member:
+        if not user_participates_in_instance(request.user, instance):
             raise PermissionDenied(
-                "کاربر عضو این فرآیند نیست."
+                "شما در این نمونه فرآیند مشارکت ندارید."
             )
     else:
         WorkflowAuthorizationService.require_permission(
@@ -332,9 +328,14 @@ def workflow_instance(
             )
         source = "pending_acceptance"
 
-    if source in {"my_processes", "history_device"}:
-        if source in {"history_device", "acceptance_result"} and request.method != "GET":
-            raise PermissionDenied("این صفحه فقط به صورت خواندنی قابل مشاهده است.")
+    if source == "my_processes":
+        if request.method != "GET":
+            raise PermissionDenied("فرآیندهای مشارکت‌شده فقط به صورت خواندنی قابل مشاهده هستند.")
+        if not user_participates_in_instance(request.user, instance):
+            raise PermissionDenied("شما در این نمونه فرآیند مشارکت ندارید.")
+    elif source == "history_device":
+        if request.method != "GET":
+            raise PermissionDenied("سوابق دستگاه فقط به صورت خواندنی قابل مشاهده است.")
         is_workflow_member = WorkflowMembership.objects.filter(
             workflow=instance.workflow,
             user=request.user,
