@@ -100,6 +100,7 @@ class WorkflowInstancePostAdapterIntegrationTests(TestCase):
             instance=self.instance,
             workflow_step=self.step,
             performed_by=self.user,
+            assigned_to=self.user,
         )
         WorkflowMembership.objects.create(
             workflow=self.workflow,
