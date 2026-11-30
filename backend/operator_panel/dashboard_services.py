@@ -11,9 +11,9 @@ from workflow.models import (
     WorkflowMembership,
     WorkflowPermission,
     WorkflowStep,
+    WorkflowStepExecution,
     WorkflowStepAssignmentHistory,
     WorkflowInstanceEvent,
-    WorkflowStepExecution,
     WorkflowTransition,
     WorkflowTransitionExecution,
 )
