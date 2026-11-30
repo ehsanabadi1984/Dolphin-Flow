@@ -127,6 +127,64 @@ class PermissionIntegrationTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
+    def test_my_process_routes_require_instance_participation_not_membership(self):
+        instance = WorkflowInstance.objects.create(
+            workflow=self.workflow,
+            current_step=self.step_one,
+            started_by=self.other_user,
+            status=WorkflowInstance.Status.ACTIVE,
+        )
+        self.client.force_login(self.user)
+
+        detail_url = reverse(
+            "operator_panel:workflow_instance",
+            args=[instance.pk],
+        )
+        response = self.client.get(f"{detail_url}?source=my_processes")
+        self.assertEqual(response.status_code, 403)
+
+        response = self.client.get(
+            reverse("operator_panel:dependent_field_options"),
+            {
+                "instance_id": instance.pk,
+                "field_id": 999999,
+                "source": "my_processes",
+            },
+        )
+        self.assertEqual(response.status_code, 403)
+
+        response = self.client.get(
+            reverse("operator_panel:file_field_definitions", args=[instance.pk]),
+        )
+        self.assertEqual(response.status_code, 403)
+
+        # A genuine execution responsibility on this instance grants the
+        # historical My Processes read path even if the user did not start it.
+        WorkflowStepExecution.objects.create(
+            instance=instance,
+            workflow_step=self.step_one,
+            performed_by=self.other_user,
+            assigned_to=self.user,
+        )
+
+        response = self.client.get(f"{detail_url}?source=my_processes")
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.get(
+            reverse("operator_panel:dependent_field_options"),
+            {
+                "instance_id": instance.pk,
+                "field_id": 999999,
+                "source": "my_processes",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.get(
+            reverse("operator_panel:file_field_definitions", args=[instance.pk]),
+        )
+        self.assertEqual(response.status_code, 200)
+
     def test_transition_endpoint_rejects_execute_without_transition_permission(self):
         instance = self.create_instance()
         self.client.force_login(self.user)
