@@ -2094,6 +2094,51 @@ class WorkflowExecutionTests(TestCase):
             WorkflowStepAssignmentHistory.Source.REJECTION,
         )
 
+    def test_reject_step_completer_uses_source_completion_before_rejection_request(self):
+        transition_execution = self._create_pending_acceptance_execution()
+
+        self.step_one.assignment_policy = WorkflowStep.AssignmentPolicy.STEP_COMPLETER
+        self.step_one.assignment_source_step = self.step_two
+        self.step_one.save(
+            update_fields=["assignment_policy", "assignment_source_step"]
+        )
+        self.grant_step_execute_permission(
+            user=self.destination_user,
+            step=self.step_one,
+        )
+
+        # A later completion of the configured source step must not replace
+        # the completer whose work led to this pending transition.
+        later_source_execution = WorkflowStepExecution.objects.create(
+            instance_id=transition_execution.instance_id,
+            workflow_step=self.step_two,
+            performed_by=self.destination_user,
+            completed_by=self.destination_user,
+            is_submitted=True,
+            submitted_at=timezone.now() + timezone.timedelta(minutes=1),
+        )
+        self.grant_step_action_permission(
+            user=self.destination_user,
+            step=self.step_three,
+            action_code="REJECT",
+        )
+
+        WorkflowExecutionService.reject_transition_execution(
+            transition_execution=transition_execution,
+            user=self.destination_user,
+        )
+
+        returned_execution = WorkflowStepExecution.objects.filter(
+            instance_id=transition_execution.instance_id,
+            workflow_step=self.step_one,
+            is_submitted=False,
+        ).get()
+        self.assertEqual(returned_execution.assigned_to_id, self.user.pk)
+        self.assertNotEqual(
+            returned_execution.assigned_to_id,
+            later_source_execution.completed_by_id,
+        )
+
     def test_reject_execution_assignment_policy_does_not_change_admin_notification_recipient(self):
         transition_execution = self._create_pending_acceptance_execution()
 
