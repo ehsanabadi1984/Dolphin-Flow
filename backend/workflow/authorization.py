@@ -73,6 +73,37 @@ class WorkflowAuthorizationService:
         if not roles:
             return False
 
+        # An instance VIEW grant must not expose every instance in a
+        # workflow. Require genuine participation in this exact instance,
+        # unless the user has explicit workflow-level MANAGE permission.
+        # A configured VIEW DENY still takes precedence over that bypass.
+        if action == WorkflowPermission.Action.VIEW and instance is not None:
+            from .instance_participation import user_participates_in_instance
+
+            if not user_participates_in_instance(user, instance):
+                view_denials = WorkflowPermission.objects.filter(
+                    workflow=workflow,
+                    action=WorkflowPermission.Action.VIEW,
+                    effect=WorkflowPermission.Effect.DENY,
+                ).filter(
+                    Q(step__isnull=True, transition__isnull=True)
+                    | Q(step=step)
+                )
+                if (
+                    view_denials.filter(user=user).exists()
+                    or view_denials.filter(
+                        role__in=roles,
+                        user__isnull=True,
+                    ).exists()
+                ):
+                    return False
+
+                return WorkflowAuthorizationService.has_permission(
+                    user=user,
+                    workflow=workflow,
+                    action=WorkflowPermission.Action.MANAGE,
+                )
+
         # -----------------------------------------------------
         # 3. Base permission queryset
         # -----------------------------------------------------
