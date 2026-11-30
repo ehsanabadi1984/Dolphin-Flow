@@ -246,7 +246,11 @@ class WorkflowStepAssignmentService:
             instance=instance,
         )
         if state["required"]:
-            if selected_assignee is None:
+            if (
+                step.assignment_policy
+                != WorkflowStep.AssignmentPolicy.PREVIOUS_COMPLETER_SELECTS
+                or selected_assignee is None
+            ):
                 raise ValidationError(
                     state["reason"] or "برای اصلاح مسیر، انتخاب مسئول توسط Admin الزامی است."
                 )
