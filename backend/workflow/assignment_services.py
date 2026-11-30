@@ -303,6 +303,24 @@ class WorkflowStepAssignmentService:
                 workflow_step=step.assignment_source_step,
                 is_submitted=True,
             )
+            # Resolve against the source history that existed when this
+            # routing decision was made. A later completion of the same
+            # source step (for example, another loop through the workflow)
+            # must not steal assignment from this execution.
+            if (
+                previous_execution is not None
+                and previous_execution.instance_id == instance.pk
+            ):
+                if (
+                    not previous_execution.is_submitted
+                    or previous_execution.submitted_at is None
+                ):
+                    raise ValidationError(
+                        "نوبت اجرای مبدأ برای تعیین ترتیب زمانی تخصیص تکمیل نشده است."
+                    )
+                source_executions = source_executions.filter(
+                    submitted_at__lte=previous_execution.submitted_at
+                )
             if source_executions.filter(submitted_at__isnull=True).exists():
                 raise ValidationError(
                     "زمان تکمیل یکی از نوبت‌های مرحله مرجع ثبت نشده و ترتیب آن‌ها قابل اثبات نیست."
