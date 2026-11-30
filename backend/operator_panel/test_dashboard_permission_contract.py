@@ -3,9 +3,9 @@ from django.test import TestCase
 
 from workflow.models import (
     Workflow,
+    FormData,
     WorkflowInstance,
     WorkflowMembership,
-    FormData,
     WorkflowPermission,
     WorkflowStep,
     WorkflowStepExecution,
@@ -129,13 +129,28 @@ class DashboardPermissionContractTests(TestCase):
 
         self.assertIn(self.instance.pk, self.my_process_ids())
 
-    def test_previous_assignee_from_assignment_history_sees_instance(self):
+    def test_previous_assignee_from_assignment_history_sees_instance_without_membership(self):
+        WorkflowMembership.objects.filter(
+            workflow=self.workflow,
+            user=self.user,
+        ).update(is_active=False)
         WorkflowStepAssignmentHistory.objects.create(
             instance=self.instance,
             workflow_step=self.step,
             previous_assignee=self.user,
             new_assignee=self.other_user,
             source=WorkflowStepAssignmentHistory.Source.OVERRIDE,
+        )
+
+        self.assertIn(self.instance.pk, self.my_process_ids())
+
+    def test_submitted_execution_assignee_remains_a_participant(self):
+        WorkflowStepExecution.objects.create(
+            instance=self.instance,
+            workflow_step=self.step,
+            performed_by=self.other_user,
+            assigned_to=self.user,
+            is_submitted=True,
         )
 
         self.assertIn(self.instance.pk, self.my_process_ids())
@@ -185,7 +200,7 @@ class DashboardPermissionContractTests(TestCase):
         self.assertIn(self.instance.pk, self.accessible_ids())
         self.assertNotIn(self.instance.pk, self.my_process_ids())
 
-    def test_my_processes_excludes_non_member(self):
+    def test_my_processes_excludes_unrelated_non_member(self):
         outsider = User.objects.create_user(
             username="dashboard_permission_outsider",
             password="test-password",
