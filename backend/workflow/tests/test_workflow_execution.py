@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import close_old_connections
 from django.test import TestCase, TransactionTestCase
+from django.utils import timezone
 import threading
 
 from workflow.history_models import HistoryConfiguration, HistoryField
