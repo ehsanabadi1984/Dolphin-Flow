@@ -1061,19 +1061,9 @@ Assignment Policy همواره از Step مقصد خوانده می‌شود، �
 - غیرفعال‌بودن Split چندشاخه با requires_acceptance در نسخه اول.
 - snapshot کردن معنای Workflow در زمان Submit و revalidate کردن صلاحیت کاربر در زمان Accept.
 - باقی‌ماندن Assignment Policy صرفاً در سطح Step و عدم پشتیبانی از Transition-level override.
-- شرط Join پیش‌فرض «تکمیل موفق تمام شاخه‌های ایجادشده».
+- جزئیات فنی و ثبت شرط Join مصوب ALL_REQUIRED برای هر Split.
 - ساخت موجودیت‌های مستقل RoutingDecision، Branch، JoinState و BranchData با همین تفکیک مفهومی.
 - جزئیات Reject، Cancel، Retry و Reassign در یک Split.
-
-### 29.18 ترتیب کاری تکمیلی برای ادامه
-
-1. تکمیل و تصویب قراردادهای معماری و ثبت موارد باز در سند.
-2. تکمیل ممیزی کد و ماتریس انطباق، بدون تغییر کد.
-3. نهایی‌کردن قرارداد UI-01 و UI-02 و تست‌های پذیرش آن‌ها.
-4. اجرای اصلاحات UI پس از تأیید جداگانه.
-5. طراحی تفصیلی Routing چندمقصدی و قرارداد payload/validation.
-6. طراحی مدل Branch و Join با بررسی FormData، کارتابل، Timeline و Permission.
-7. پیاده‌سازی مرحله‌ای و تست هدفمند؛ ابتدا حفظ و تثبیت تک‌مسیره، سپس قابلیت چندمقصدی و موازی.
 
 ---
 
