@@ -1,10 +1,12 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 
 from workflow.models import (
     FormData,
     Workflow,
     WorkflowInstance,
+    WorkflowInstanceEvent,
     WorkflowMembership,
     WorkflowPermission,
     WorkflowStep,
@@ -109,7 +111,8 @@ class DashboardPermissionContractTests(TestCase):
     def test_membership_alone_does_not_make_instance_mine(self):
         self.assertNotIn(self.instance.pk, self.my_process_ids())
 
-    def test_starter_sees_own_instance_without_active_membership(self):
+    def test_starter_sees_own_instance_without_form_data_or_active_membership(self):
+        FormData.objects.filter(instance=self.instance).delete()
         self.instance.started_by = self.user
         self.instance.save(update_fields=["started_by"])
         WorkflowMembership.objects.filter(
@@ -145,6 +148,59 @@ class DashboardPermissionContractTests(TestCase):
         )
 
         self.assertIn(self.instance.pk, self.my_process_ids())
+
+    def test_new_assignee_from_assignment_history_sees_instance_without_membership(self):
+        WorkflowMembership.objects.filter(
+            workflow=self.workflow,
+            user=self.user,
+        ).update(is_active=False)
+        WorkflowStepAssignmentHistory.objects.create(
+            instance=self.instance,
+            workflow_step=self.step,
+            previous_assignee=self.other_user,
+            new_assignee=self.user,
+            source=WorkflowStepAssignmentHistory.Source.OVERRIDE,
+        )
+
+        self.assertIn(self.instance.pk, self.my_process_ids())
+
+    def test_event_assignee_snapshot_is_a_participation_signal(self):
+        WorkflowMembership.objects.filter(
+            workflow=self.workflow,
+            user=self.user,
+        ).update(is_active=False)
+        WorkflowInstanceEvent.objects.create(
+            instance=self.instance,
+            workflow_step=self.step,
+            event_type=WorkflowInstanceEvent.EventType.STEP_ENTERED,
+            assigned_to=self.user,
+            occurred_at=timezone.now(),
+        )
+
+        self.assertIn(self.instance.pk, self.my_process_ids())
+
+    def test_administrative_override_actor_alone_is_not_a_participant(self):
+        WorkflowInstanceEvent.objects.create(
+            instance=self.instance,
+            workflow_step=self.step,
+            event_type=WorkflowInstanceEvent.EventType.OVERRIDE,
+            actor=self.user,
+            occurred_at=timezone.now(),
+        )
+
+        self.assertNotIn(self.instance.pk, self.my_process_ids())
+
+    def test_assignment_changer_alone_is_not_a_participant(self):
+        WorkflowStepAssignmentHistory.objects.create(
+            instance=self.instance,
+            workflow_step=self.step,
+            previous_assignee=self.other_user,
+            new_assignee=self.other_user,
+            changed_by=self.user,
+            source=WorkflowStepAssignmentHistory.Source.OVERRIDE,
+        )
+
+        self.assertNotIn(self.instance.pk, self.my_process_ids())
 
     def test_submitted_execution_assignee_remains_a_participant(self):
         WorkflowStepExecution.objects.create(
