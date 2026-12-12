@@ -651,10 +651,19 @@ class DashboardProcessSummaryTests(DashboardSidebarBase):
         self.assertIn("Valid", content)
         self.assertEqual(content.count('class="df-next-action-summary"'), 1)
 
-        get_summaries.assert_called_once()
-        called_instances = get_summaries.call_args.kwargs["instances"]
+        # DashboardService also builds summaries for the active-process
+        # list, so this shared service is called once for each dashboard panel.
+        self.assertEqual(get_summaries.call_count, 2)
+        matching_call = next(
+            call
+            for call in get_summaries.call_args_list
+            if {
+                instance.pk
+                for instance in call.kwargs["instances"]
+            } == {first.pk, second.pk}
+        )
         self.assertEqual(
-            {instance.pk for instance in called_instances},
+            {instance.pk for instance in matching_call.kwargs["instances"]},
             {first.pk, second.pk},
         )
 
