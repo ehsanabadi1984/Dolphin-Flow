@@ -9,9 +9,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const stepId = form.dataset.stepId || "";
     const shareUrl = form.dataset.shareUrl || "";
     const pendingAcceptanceId = form.dataset.pendingAcceptanceId || "";
+    const source = form.dataset.source || "";
     const endpoint = new URL("file-field-definitions/", form.action);
     if (pendingAcceptanceId) {
         endpoint.searchParams.set("pending_acceptance_id", pendingAcceptanceId);
+    }
+    if (source) {
+        endpoint.searchParams.set("source", source);
     }
 
     function cssEscape(value) {
