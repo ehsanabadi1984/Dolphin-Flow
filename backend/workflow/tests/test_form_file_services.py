@@ -584,6 +584,31 @@ class RepeatableFilePersistenceTests(TestCase):
             content_type="text/plain",
             uploaded_by=self.user,
         )
+        normal_file_field = FormField.objects.create(
+            section=self.section,
+            name="Invoice",
+            code="invoice",
+            label="Invoice",
+            field_type=FormField.FieldType.FILE,
+            is_required=False,
+        )
+        FieldAccess.objects.create(
+            field=normal_file_field,
+            step=self.step,
+            user=self.user,
+            can_view=True,
+            can_edit=True,
+        )
+        normal_file = FormFile.objects.create(
+            form_data=self.form_data,
+            field=normal_file_field,
+            row_id="",
+            file=self._upload("normal-historical-invoice.txt"),
+            original_name="normal-historical-invoice.txt",
+            file_size=len(b"file-content"),
+            content_type="text/plain",
+            uploaded_by=self.user,
+        )
 
         self.client.force_login(self.user)
         response = self.client.get(
@@ -602,13 +627,19 @@ class RepeatableFilePersistenceTests(TestCase):
         )
         self.assertEqual(group_payload["files"][0]["id"], form_file.pk)
         self.assertIn("source=my_processes", group_payload["files"][0]["url"])
+        self.assertEqual(payload["fields"][0]["file"]["id"], normal_file.pk)
+        self.assertIn("source=my_processes", payload["fields"][0]["file"]["url"])
 
-        download_response = self.client.get(group_payload["files"][0]["url"])
-        self.assertEqual(download_response.status_code, 200)
-        self.assertEqual(
-            b"".join(download_response.streaming_content),
-            b"file-content",
-        )
+        for file_url in (
+            group_payload["files"][0]["url"],
+            payload["fields"][0]["file"]["url"],
+        ):
+            download_response = self.client.get(file_url)
+            self.assertEqual(download_response.status_code, 200)
+            self.assertEqual(
+                b"".join(download_response.streaming_content),
+                b"file-content",
+            )
 
     def test_repeatable_file_definition_exposes_ui_contract(self):
         row = RepeatableRow.objects.create(
