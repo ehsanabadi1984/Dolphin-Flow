@@ -4,6 +4,8 @@ from django.utils import timezone
 from workflow.authorization import WorkflowAuthorizationService
 from workflow.acceptance_queue_services import PendingAcceptanceQueueService
 
+from workflow.process_summary_services import ProcessSummaryService
+
 from workflow.models import (
     FormData,
     InstanceDevice,
@@ -669,6 +671,12 @@ class DashboardService:
             self.dashboard_timeline_queryset()[:ACTIVE_PROCESSES_LIMIT]
         )
         self._attach_dashboard_state(active_processes, now=now)
+        summaries = ProcessSummaryService.get_for_instances(
+            instances=active_processes,
+            user=self.user,
+        )
+        for instance in active_processes:
+            instance.process_summary = summaries.get(instance.pk, [])
         sla_summary = self._build_sla_summary(now=now)
 
         return {
