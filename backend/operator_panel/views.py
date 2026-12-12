@@ -17,6 +17,7 @@ from workflow.permission_context import PermissionContext
 from workflow.history_permissions import HISTORY_ACTION
 from workflow.instance_participation import user_participates_in_instance
 from workflow.instance_read_context import get_historical_view_step
+from workflow.date_field_services import DateFieldService
 from workflow.models import (
     DeviceModel,
     DeviceIdentifier,
@@ -319,6 +320,11 @@ def workflow_instance(
         ),
         pk=instance_id,
     )
+
+    jalali_started_at = DateFieldService.to_display_datetime(
+        instance.started_at,
+        calendar=DateFieldService.JALALI,
+    ).rsplit(":", 1)[0]
 
     source = request.GET.get("source")
 
@@ -766,6 +772,7 @@ def workflow_instance(
                 "operator_panel/workflow_instance.html",
                 {
                     "instance": instance,
+                    "jalali_started_at": jalali_started_at,
                     "transitions": transitions,
                     "dynamic_form": form_context,
                     "error": (
@@ -827,6 +834,7 @@ def workflow_instance(
         "operator_panel/workflow_instance.html",
         {
             "instance": instance,
+            "jalali_started_at": jalali_started_at,
             "transitions": transitions,
             "dynamic_form": dynamic_form,
             "edit_mode": edit_mode,
