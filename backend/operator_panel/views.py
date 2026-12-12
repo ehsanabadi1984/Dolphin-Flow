@@ -16,6 +16,7 @@ from workflow.authorization import WorkflowAuthorizationService
 from workflow.permission_context import PermissionContext
 from workflow.history_permissions import HISTORY_ACTION
 from workflow.instance_participation import user_participates_in_instance
+from workflow.instance_read_context import get_historical_view_step
 from workflow.models import (
     DeviceModel,
     DeviceIdentifier,
@@ -523,7 +524,7 @@ def workflow_instance(
         # read context to the accepted transition's reject_to_step.
         pass
     elif source == "history":
-        historical_step = _get_historical_view_step(
+        historical_step = get_historical_view_step(
             instance=instance,
             user=request.user,
             form=form,
@@ -535,7 +536,7 @@ def workflow_instance(
         read_context_step = historical_step
         historical_read_context = True
     elif read_context_step is None:
-        read_context_step = _get_historical_view_step(
+        read_context_step = get_historical_view_step(
             instance=instance,
             user=request.user,
             form=form,
@@ -555,7 +556,7 @@ def workflow_instance(
             ).exists()
         )
     ):
-        historical_step = _get_historical_view_step(
+        historical_step = get_historical_view_step(
             instance=instance,
             user=request.user,
             form=form,
@@ -843,72 +844,6 @@ def workflow_instance(
             "pending_acceptance_reject_step": pending_acceptance_reject_step,
         },
     )
-
-
-def _get_historical_view_step(
-    *,
-    instance,
-    user,
-    form,
-    performed_by=None,
-    assigned_to=None,
-):
-    """Return the newest submitted historical step visible to the user."""
-    if form is None:
-        return None
-
-    executions = (
-        instance.step_executions
-        .filter(
-            is_submitted=True,
-        )
-    )
-    if performed_by is not None:
-        executions = executions.filter(performed_by=performed_by)
-    if assigned_to is not None:
-        # Legacy submitted executions predate execution-level assignment.
-        # Keep their historical read path available only when the execution
-        # has no recorded assignee and the step's legacy default matches.
-        executions = executions.filter(
-            Q(assigned_to=assigned_to)
-            | Q(
-                assigned_to__isnull=True,
-                workflow_step__assigned_to=assigned_to,
-            )
-        )
-
-    executions = (
-        executions
-        .order_by("-submitted_at", "-performed_at")
-        .select_related("workflow_step")
-    )
-
-    for execution in executions:
-        step = execution.workflow_step
-        permission_context = PermissionContext.build(
-            workflow=instance.workflow,
-            form=form,
-            step=step,
-            user=user,
-        )
-
-        if (
-            any(
-                permission.can_view
-                for permission in permission_context.normal_fields.values()
-            )
-            or any(
-                permission.can_view
-                for permission in permission_context.repeatable_fields.values()
-            )
-            or any(
-                permission.can_view
-                for permission in permission_context.groups.values()
-            )
-        ):
-            return step
-
-    return None
 
 
 def _require_device_group_delete_permission(*, instance, user, group_code, request):
