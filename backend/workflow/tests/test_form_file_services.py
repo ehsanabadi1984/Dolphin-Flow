@@ -24,6 +24,7 @@ from workflow.models import (
     Workflow,
     WorkflowInstance,
     WorkflowMembership,
+    WorkflowPermission,
     WorkflowStep,
     WorkflowStepExecution,
     FileShareMessage,
@@ -98,6 +99,7 @@ class RepeatableFilePersistenceTests(TestCase):
             instance=self.instance,
             workflow_step=self.step,
             performed_by=self.user,
+            assigned_to=self.user,
         )
         self.form_data = FormData.objects.create(
             instance=self.instance,
@@ -108,6 +110,14 @@ class RepeatableFilePersistenceTests(TestCase):
             user=self.user,
             role=WorkflowMembership.Role.EXECUTOR,
             is_active=True,
+        )
+
+        WorkflowPermission.objects.create(
+            workflow=self.workflow,
+            role=WorkflowMembership.Role.EXECUTOR,
+            action=WorkflowPermission.Action.EXECUTE,
+            step=self.step,
+            effect=WorkflowPermission.Effect.ALLOW,
         )
 
     def _save(self, submitted_data):
