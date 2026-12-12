@@ -2316,3 +2316,29 @@ class QueryScalingTests(DashboardSidebarBase):
             DashboardService(self.user).get_sidebar_counts()
         # active / tasks / pending plus pending-acceptance queue.
         self.assertEqual(len(ctx), 4)
+
+class ActiveProcessSummaryDisplayTests(DashboardSidebarBase):
+    def test_dashboard_active_process_title_includes_process_summary(self):
+        self.grant_role_action_permissions()
+        instance = self.create_active_instance(started_by=self.user)
+        FormData.objects.create(instance=instance, data={"note": "x"})
+        summary = [{"label": "ITEM", "value": "ITEM-55"}]
+
+        with mock.patch(
+            "operator_panel.dashboard_services.ProcessSummaryService.get_for_instances",
+            return_value={instance.pk: summary},
+        ) as get_summaries:
+            response = self.get_client().get(
+                reverse("operator_panel:dashboard"),
+            )
+
+        self.assertEqual(response.status_code, 200)
+        get_summaries.assert_called_once()
+        self.assertEqual(
+            [item.pk for item in get_summaries.call_args.kwargs["instances"]],
+            [instance.pk],
+        )
+        self.assertEqual(get_summaries.call_args.kwargs["user"], self.user)
+        self.assertContains(response, "ITEM")
+        self.assertContains(response, "ITEM-55")
+
