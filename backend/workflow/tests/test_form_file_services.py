@@ -549,6 +549,67 @@ class RepeatableFilePersistenceTests(TestCase):
         self.assertNotEqual(form_file.row_id, str(parent_row.pk))
 
 
+    def test_my_processes_keeps_historical_file_visible_and_downloadable(self):
+        next_step = WorkflowStep.objects.create(
+            workflow=self.workflow,
+            name="Next Step",
+            code="NEXT_FILE_STEP",
+            order=2,
+        )
+        previous_execution = WorkflowStepExecution.objects.get(
+            instance=self.instance,
+            workflow_step=self.step,
+        )
+        previous_execution.assigned_to = self.user
+        previous_execution.is_submitted = True
+        previous_execution.submitted_at = timezone.now()
+        previous_execution.save(
+            update_fields=["assigned_to", "is_submitted", "submitted_at"]
+        )
+        self.instance.current_step = next_step
+        self.instance.save(update_fields=["current_step"])
+
+        row = RepeatableRow.objects.create(
+            instance=self.instance,
+            group=self.group,
+            row_order=0,
+        )
+        form_file = FormFile.objects.create(
+            form_data=self.form_data,
+            field=self.file_field,
+            row_id=str(row.pk),
+            file=self._upload("historical-invoice.txt"),
+            original_name="historical-invoice.txt",
+            file_size=len(b"file-content"),
+            content_type="text/plain",
+            uploaded_by=self.user,
+        )
+
+        self.client.force_login(self.user)
+        response = self.client.get(
+            reverse(
+                "operator_panel:file_field_definitions",
+                args=[self.instance.pk],
+            ),
+            {"source": "my_processes"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        group_payload = next(
+            item for item in payload["groups"]
+            if item["code"] == self.group.code
+        )
+        self.assertEqual(group_payload["files"][0]["id"], form_file.pk)
+        self.assertIn("source=my_processes", group_payload["files"][0]["url"])
+
+        download_response = self.client.get(group_payload["files"][0]["url"])
+        self.assertEqual(download_response.status_code, 200)
+        self.assertEqual(
+            b"".join(download_response.streaming_content),
+            b"file-content",
+        )
+
     def test_repeatable_file_definition_exposes_ui_contract(self):
         row = RepeatableRow.objects.create(
             instance=self.instance,
