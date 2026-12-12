@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404
@@ -17,6 +17,7 @@ from .form_services import DynamicFormService
 from .models import RepeatableRow
 from .permission_context import PermissionContext
 from .instance_participation import user_participates_in_instance
+from .instance_read_context import get_historical_view_step
 from .form_draft_diff_services import RowReference, RowReferenceKind
 from .models import (
     FormData,
@@ -551,7 +552,7 @@ def save_uploaded_form_files(
     return storage_files
 
 
-def _file_payload(item, *, pending_acceptance_id=None):
+def _file_payload(item, *, pending_acceptance_id=None, source=None):
     download_url = (
         reverse(
             "operator_panel:download_pending_acceptance_file",
@@ -560,6 +561,8 @@ def _file_payload(item, *, pending_acceptance_id=None):
         if pending_acceptance_id is not None
         else reverse("operator_panel:download_form_file", args=[item.pk])
     )
+    if pending_acceptance_id is None and source == "my_processes":
+        download_url += "?source=my_processes"
     return {
         "id": item.pk,
         "name": item.original_name or Path(item.file.name).name,
@@ -576,25 +579,48 @@ def file_field_definitions(request, instance_id):
     )
     read_context_step = instance.current_step
     pending_acceptance_id = request.GET.get("pending_acceptance_id")
+    source = request.GET.get("source")
+
+    if source == "my_processes" and not user_participates_in_instance(
+        request.user,
+        instance,
+    ):
+        raise PermissionDenied("شما در این نمونه فرآیند مشارکت ندارید.")
 
     if pending_acceptance_id:
         # The dedicated pending-acceptance queue check below is the authority
         # for this read-only context; do not substitute workflow membership.
-        step_for_view = read_context_step
+        pass
     elif user_participates_in_instance(request.user, instance):
+        form_for_read = _current_form(instance)
         if read_context_step is None:
-            final_execution = (
-                instance.step_executions
-                .order_by("-performed_at")
-                .select_related("workflow_step")
-                .first()
+            if source == "my_processes":
+                read_context_step = get_historical_view_step(
+                    instance=instance,
+                    user=request.user,
+                    form=form_for_read,
+                )
+            else:
+                final_execution = (
+                    instance.step_executions
+                    .order_by("-performed_at")
+                    .select_related("workflow_step")
+                    .first()
+                )
+                read_context_step = (
+                    final_execution.workflow_step
+                    if final_execution is not None
+                    else None
+                )
+        elif source == "my_processes":
+            historical_step = get_historical_view_step(
+                instance=instance,
+                user=request.user,
+                form=form_for_read,
+                assigned_to=request.user,
             )
-            read_context_step = (
-                final_execution.workflow_step
-                if final_execution is not None
-                else None
-            )
-        step_for_view = read_context_step
+            if historical_step is not None:
+                read_context_step = historical_step
     else:
         WorkflowAuthorizationService.require_permission(
             user=request.user,
@@ -603,7 +629,6 @@ def file_field_definitions(request, instance_id):
             step=instance.current_step,
             instance=instance,
         )
-        step_for_view = instance.current_step
     if pending_acceptance_id:
         try:
             pending_acceptance_id = int(pending_acceptance_id)
@@ -649,6 +674,7 @@ def file_field_definitions(request, instance_id):
             (item.field_id, item.row_id): _file_payload(
                 item,
                 pending_acceptance_id=pending_acceptance_id,
+                source=source,
             )
             for item in FormFile.objects.filter(form_data=form_data)
         }
@@ -669,7 +695,10 @@ def file_field_definitions(request, instance_id):
                 "code": field.code,
                 "label": field.label,
                 "scope": "FORM",
-                "editable": permission_context.field(field).can_edit,
+                "editable": (
+                    permission_context.field(field).can_edit
+                    and source != "my_processes"
+                ),
                 "shareable": (
                     can_share_in_step
                     and can_share_file_field(
@@ -730,6 +759,7 @@ def file_field_definitions(request, instance_id):
                     "editable": (
                         permission_context.field(field).can_edit
                         and permission_context.group(group).can_edit
+                        and source != "my_processes"
                     ),
                     "shareable": (
                         can_share_in_step
@@ -991,18 +1021,51 @@ def open_form_file(request, file_id):
         raise Http404
 
     instance = form_file.form_data.instance
-    WorkflowAuthorizationService.require_permission(
-        user=request.user,
-        workflow=instance.workflow,
-        action=WorkflowPermission.Action.VIEW,
-        step=instance.current_step,
-        instance=instance,
-    )
-
     form = _current_form(instance)
     if form is None:
         raise Http404
-    permission_context = PermissionContext.build(workflow=instance.workflow, form=form, step=instance.current_step, user=request.user)
+
+    source = request.GET.get("source")
+    read_context_step = instance.current_step
+    if source == "my_processes":
+        if request.method != "GET" or not user_participates_in_instance(
+            request.user,
+            instance,
+        ):
+            raise PermissionDenied("شما اجازه مشاهده این فایل را ندارید.")
+
+        if read_context_step is None:
+            read_context_step = get_historical_view_step(
+                instance=instance,
+                user=request.user,
+                form=form,
+            )
+        else:
+            historical_step = get_historical_view_step(
+                instance=instance,
+                user=request.user,
+                form=form,
+                assigned_to=request.user,
+            )
+            if historical_step is not None:
+                read_context_step = historical_step
+    else:
+        WorkflowAuthorizationService.require_permission(
+            user=request.user,
+            workflow=instance.workflow,
+            action=WorkflowPermission.Action.VIEW,
+            step=instance.current_step,
+            instance=instance,
+        )
+
+    if read_context_step is None:
+        raise Http404
+    permission_context = PermissionContext.build(
+        workflow=instance.workflow,
+        form=form,
+        step=read_context_step,
+        user=request.user,
+    )
 
     if not permission_context.field(form_file.field).can_view:
         raise Http404
