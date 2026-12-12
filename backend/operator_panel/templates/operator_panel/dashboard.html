@@ -162,7 +162,12 @@
                 <article class="df-process-card">
                     <div class="df-process-card-header">
                         <div>
-                            <div class="df-process-card-title">{{ instance.workflow.name }} — #{{ instance.pk }}</div>
+                            <div class="df-process-card-title-line">
+                                <div class="df-process-card-title">{{ instance.workflow.name }} — #{{ instance.pk }}</div>
+                                {% if instance.process_summary %}
+                                    <div class="df-process-card-summary">— {% include "operator_panel/_process_summary.html" with summary=instance.process_summary only %}</div>
+                                {% endif %}
+                            </div>
                             <div class="df-process-card-meta">{% if instance.current_step %}مرحله فعلی: {{ instance.current_step.name }}{% endif %}<span style="display:block;font-size:10px;opacity:.65;margin-top:2px;">Started {{ instance.started_at|timesince }} ago</span></div>
                         </div>
                         <a href="{% url 'operator_panel:workflow_instance' instance.pk %}" class="df-status df-status-success">مشاهده</a>
