@@ -321,10 +321,12 @@ def workflow_instance(
         pk=instance_id,
     )
 
-    jalali_started_at = DateFieldService.to_display_datetime(
-        instance.started_at,
-        calendar=DateFieldService.JALALI,
-    ).rsplit(":", 1)[0]
+    jalali_started_at = DateFieldService._persian_digits(
+        DateFieldService.to_display_datetime(
+            instance.started_at,
+            calendar=DateFieldService.JALALI,
+        ).rsplit(":", 1)[0]
+    )
 
     source = request.GET.get("source")
 
