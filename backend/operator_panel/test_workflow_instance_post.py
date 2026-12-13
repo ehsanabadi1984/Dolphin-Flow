@@ -206,6 +206,7 @@ class WorkflowInstancePostAdapterIntegrationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["edit_mode"])
         self.assertFalse(response.context["dynamic_form"]["is_submitted"])
+
     def test_member_can_view_process_from_my_processes_with_field_permissions(self):
         other_user = User.objects.create_user(
             username="operator-post-member",
