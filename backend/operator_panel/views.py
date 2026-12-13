@@ -394,6 +394,20 @@ def workflow_instance(
         read_context_step = acceptance_read_step
         historical_read_context = True
 
+    current_step_execution_for_assignment = (
+        instance.step_executions
+        .filter(workflow_step=instance.current_step)
+        .order_by("-performed_at")
+        .first()
+        if instance.current_step is not None
+        else None
+    )
+    has_open_current_step_assignment = (
+        current_step_execution_for_assignment is not None
+        and not current_step_execution_for_assignment.is_submitted
+        and current_step_execution_for_assignment.assigned_to_id == request.user.pk
+    )
+
     elif source == "history":
         if request.method != "GET":
             raise PermissionDenied("سوابق فرآیند فقط به صورت خواندنی قابل مشاهده است.")
@@ -553,16 +567,7 @@ def workflow_instance(
     elif (
         (
             source == "my_processes"
-            and not (
-                (current_step_execution_for_assignment := (
-                    instance.step_executions
-                    .filter(workflow_step=instance.current_step)
-                    .order_by("-performed_at")
-                    .first()
-                ))
-                and not current_step_execution_for_assignment.is_submitted
-                and current_step_execution_for_assignment.assigned_to_id == request.user.pk
-            )
+            and not has_open_current_step_assignment
         )
         or source == "history_device"
         or (
