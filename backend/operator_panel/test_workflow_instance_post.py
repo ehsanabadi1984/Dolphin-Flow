@@ -151,6 +151,68 @@ class WorkflowInstancePostAdapterIntegrationTests(TestCase):
         self.assertTrue(notification.is_read)
         self.assertIsNotNone(notification.read_at)
 
+    def test_current_assignee_can_edit_active_step_from_my_processes_after_prior_participation(self):
+        from django.utils import timezone
+
+        later_step = WorkflowStep.objects.create(
+            workflow=self.workflow,
+            name="Current Assigned Step",
+            code="CURRENT_ASSIGNED_STEP",
+            order=2,
+            is_active=True,
+            assigned_to=self.user,
+        )
+        self.step.assigned_to = self.user
+        self.step.save(update_fields=["assigned_to"])
+
+        # The same operator participated in an earlier, completed step.
+        self.execution.is_submitted = True
+        self.execution.submitted_at = timezone.now()
+        self.execution.save(update_fields=["is_submitted", "submitted_at"])
+
+        # The active step is now assigned to this operator and is still open.
+        WorkflowStepExecution.objects.create(
+            instance=self.instance,
+            workflow_step=later_step,
+            performed_by=self.user,
+            assigned_to=self.user,
+        )
+        self.instance.current_step = later_step
+        self.instance.save(update_fields=["current_step"])
+
+        WorkflowPermission.objects.create(
+            workflow=self.workflow,
+            step=later_step,
+            user=self.user,
+            action=WorkflowPermission.Action.EXECUTE,
+            effect=WorkflowPermission.Effect.ALLOW,
+        )
+        FieldAccess.objects.create(
+            field=self.name_field,
+            step=later_step,
+            user=self.user,
+            can_view=True,
+            can_edit=True,
+        )
+
+        response = self.client.get(
+            reverse(
+                "operator_panel:workflow_instance",
+                args=[self.instance.pk],
+            ),
+            {"source": "my_processes"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["edit_mode"])
+        self.assertFalse(response.context["dynamic_form"]["is_submitted"])
+        self.assertEqual(
+            response.context["dynamic_form"]["read_context_step"].pk
+            if response.context["dynamic_form"].get("read_context_step")
+            else later_step.pk,
+            later_step.pk,
+        )
+
     def test_member_can_view_process_from_my_processes_with_field_permissions(self):
         other_user = User.objects.create_user(
             username="operator-post-member",
