@@ -551,7 +551,20 @@ def workflow_instance(
         )
         historical_read_context = read_context_step is not None
     elif (
-        source in {"my_processes", "history_device"}
+        (
+            source == "my_processes"
+            and not (
+                (current_step_execution_for_assignment := (
+                    instance.step_executions
+                    .filter(workflow_step=instance.current_step)
+                    .order_by("-performed_at")
+                    .first()
+                ))
+                and not current_step_execution_for_assignment.is_submitted
+                and current_step_execution_for_assignment.assigned_to_id == request.user.pk
+            )
+        )
+        or source == "history_device"
         or (
             instance.step_executions.filter(
                 performed_by=request.user,
