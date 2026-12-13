@@ -2342,12 +2342,13 @@ class ActiveProcessSummaryDisplayTests(DashboardSidebarBase):
             )
 
         self.assertEqual(response.status_code, 200)
-        get_summaries.assert_called_once()
-        self.assertEqual(
-            [item.pk for item in get_summaries.call_args.kwargs["instances"]],
-            [instance.pk],
-        )
-        self.assertEqual(get_summaries.call_args.kwargs["user"], self.user)
+        self.assertEqual(get_summaries.call_count, 2)
+        for call in get_summaries.call_args_list:
+            self.assertEqual(
+                [item.pk for item in call.kwargs["instances"]],
+                [instance.pk],
+            )
+            self.assertEqual(call.kwargs["user"], self.user)
         self.assertContains(response, "ITEM")
         self.assertContains(response, "ITEM-55")
 
