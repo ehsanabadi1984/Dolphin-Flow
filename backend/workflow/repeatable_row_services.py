@@ -1,5 +1,6 @@
 from decimal import Decimal, InvalidOperation
 
+from .form_file_models import FormFile
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
