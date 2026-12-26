@@ -23,6 +23,7 @@ from workflow.models import (
     Workflow,
     WorkflowInstance,
     WorkflowMembership,
+    WorkflowPermission,
     WorkflowStep,
     FormRepeatableGroup,
     DeviceIdentifier,
@@ -72,6 +73,14 @@ class DynamicFormServiceTests(TestCase):
             user=cls.user,
             role=WorkflowMembership.Role.EXECUTOR,
             is_active=True,
+        )
+
+        WorkflowPermission.objects.create(
+            workflow=cls.workflow,
+            step=cls.step_one,
+            user=cls.user,
+            action=WorkflowPermission.Action.EXECUTE,
+            effect=WorkflowPermission.Effect.ALLOW,
         )
 
         cls.form = FormDefinition.objects.create(
