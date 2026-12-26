@@ -1,6 +1,8 @@
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
+import re
+
 from django.core.exceptions import ValidationError
 from django.forms.utils import from_current_timezone
 
@@ -45,6 +47,10 @@ class FormDraftValueValidationService:
             form=form,
             values=normalized_payload.normal_fields,
         )
+        cls._validate_normal_field_styles(
+            form=form,
+            styles=normalized_payload.field_styles,
+        )
 
         groups_by_code = cls._root_groups_by_code(form=form)
         for group_code, rows in normalized_payload.repeatable_groups.items():
@@ -61,6 +67,31 @@ class FormDraftValueValidationService:
                 rows=rows,
                 normalized_payload=normalized_payload,
             )
+
+    @classmethod
+    def _validate_normal_field_styles(cls, *, form, styles):
+        if not isinstance(styles, dict):
+            raise ValidationError("رنگ فیلدهای فرم معتبر نیست.")
+
+        fields_by_code = cls._normal_fields_by_code(form=form)
+        for code, color in styles.items():
+            field = fields_by_code.get(code)
+            if field is None or field.field_type not in (
+                FormField.FieldType.TEXT,
+                FormField.FieldType.TEXTAREA,
+            ):
+                raise ValidationError(
+                    f"انتخاب رنگ برای فیلد «{code}» مجاز نیست."
+                )
+            if color in (None, ""):
+                continue
+            if not isinstance(color, str) or re.fullmatch(
+                r"#[0-9A-Fa-f]{6}",
+                color,
+            ) is None:
+                raise ValidationError(
+                    f"رنگ فیلد «{field.label}» باید به صورت HEX معتبر باشد."
+                )
 
     @classmethod
     def _validate_normal_fields(cls, *, instance, form, values):

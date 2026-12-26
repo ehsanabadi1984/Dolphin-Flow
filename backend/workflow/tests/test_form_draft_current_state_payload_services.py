@@ -88,6 +88,7 @@ class FormDraftCurrentStatePayloadServiceTests(TestCase):
                 name.code: "Ehsan",
                 phone.code: "0912",
             },
+            field_styles={name.code: "#D32F2F"},
         )
 
         payload = FormDraftCurrentStatePayloadService.build(
@@ -103,6 +104,7 @@ class FormDraftCurrentStatePayloadServiceTests(TestCase):
                 "phone": "0912",
             },
         )
+        self.assertEqual(payload.field_styles, {"name": "#D32F2F"})
 
     def test_missing_normal_field_is_explicitly_empty(self):
         self.create_field(code="name")

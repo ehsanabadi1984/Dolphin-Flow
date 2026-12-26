@@ -130,6 +130,46 @@ class FormDraftValueValidationServiceTests(TestCase):
             )
         )
 
+    def test_accepts_valid_hex_color_for_normal_text_field(self):
+        self.field(code="text", field_type=FormField.FieldType.TEXT)
+
+        self.validate(
+            self.payload(
+                normal_fields={"text": "hello"},
+            )
+        )
+        self.validate(
+            NormalizedFormPayload(
+                normal_fields={"text": "hello"},
+                repeatable_groups={},
+                field_styles={"text": "#D32F2F"},
+            )
+        )
+
+    def test_rejects_invalid_color_for_normal_text_field(self):
+        self.field(code="text", field_type=FormField.FieldType.TEXT)
+
+        with self.assertRaises(ValidationError):
+            self.validate(
+                NormalizedFormPayload(
+                    normal_fields={"text": "hello"},
+                    repeatable_groups={},
+                    field_styles={"text": "red; color: blue"},
+                )
+            )
+
+    def test_rejects_color_for_non_text_normal_field(self):
+        self.field(code="amount", field_type=FormField.FieldType.NUMBER)
+
+        with self.assertRaises(ValidationError):
+            self.validate(
+                NormalizedFormPayload(
+                    normal_fields={"amount": "10"},
+                    repeatable_groups={},
+                    field_styles={"amount": "#D32F2F"},
+                )
+            )
+
     def test_rejects_malformed_number(self):
         self.field(code="number", field_type=FormField.FieldType.NUMBER)
 

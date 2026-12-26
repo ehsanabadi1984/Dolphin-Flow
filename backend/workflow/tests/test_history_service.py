@@ -203,6 +203,9 @@ class HistoryServiceTests(TestCase):
                 "problem": "Screen broken",
             }
         )
+        form_data = FormData.objects.get(instance=instance)
+        form_data.field_styles = {"imei": "#D32F2F"}
+        form_data.save(update_fields=["field_styles"])
 
         snapshot = HistoryService.build_snapshot(
             instance=instance,
@@ -216,6 +219,7 @@ class HistoryServiceTests(TestCase):
         self.assertEqual(snapshot["fields"][0]["display_label"], "شماره IMEI")
         self.assertEqual(snapshot["fields"][0]["display_order"], 10)
         self.assertEqual(snapshot["fields"][0]["history_field_id"], history_field.pk)
+        self.assertEqual(snapshot["fields"][0]["text_color"], "#D32F2F")
 
     def test_nested_repeatable_history_query_count_does_not_scale_with_parent_row_count(self):
         configuration = HistoryConfiguration.objects.create(form=self.form)

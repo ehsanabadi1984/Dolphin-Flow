@@ -1414,6 +1414,11 @@ class DynamicFormService:
         ).first()
 
         data = form_data.data if form_data else {}
+        field_styles = (
+            form_data.field_styles
+            if form_data is not None and isinstance(form_data.field_styles, dict)
+            else {}
+        )
 
         # Repeatable groups are persisted in RepeatableRow/RepeatableRowValue,
         # not in FormData.data. Build the read-side representation once so
@@ -1626,6 +1631,14 @@ class DynamicFormService:
                         display_value=DynamicFormService._get_display_value(
                             field=field,
                             value=value,
+                        ),
+                        text_color=(
+                            field_styles.get(field.code, "")
+                            if field.field_type in (
+                                FormField.FieldType.TEXT,
+                                FormField.FieldType.TEXTAREA,
+                            )
+                            else ""
                         ),
                         choices=choices,
                         parent_code=(

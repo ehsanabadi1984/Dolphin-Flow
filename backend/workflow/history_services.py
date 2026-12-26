@@ -184,6 +184,16 @@ class HistoryService:
                     display_label=item["display_label"],
                     display_order=item["display_order"],
                     history_field_id=item["history_field_id"],
+                    text_color=(
+                        (form_data.field_styles or {}).get(field.code, "")
+                        if form_data is not None
+                        and isinstance(form_data.field_styles, dict)
+                        and field.field_type in (
+                            FormField.FieldType.TEXT,
+                            FormField.FieldType.TEXTAREA,
+                        )
+                        else ""
+                    ),
                 )
             )
 
@@ -317,8 +327,9 @@ class HistoryService:
         display_label,
         display_order,
         history_field_id,
+        text_color="",
     ):
-        return {
+        serialized = {
             "code": field.code,
             "label": field.label,
             "display_label": display_label,
@@ -331,6 +342,9 @@ class HistoryService:
             ),
             "history_field_id": history_field_id,
         }
+        if text_color:
+            serialized["text_color"] = text_color
+        return serialized
     @staticmethod
     def _build_normal_items(
         *,

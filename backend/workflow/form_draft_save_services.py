@@ -137,6 +137,9 @@ class FormDraftSaveService:
 
         normal_fields = {}
         repeatable_groups = {}
+        field_styles = submitted_data.get("__field_styles__", {})
+        if not isinstance(field_styles, Mapping):
+            raise ValidationError("رنگ فیلدهای فرم معتبر نیست.")
 
         sections = form.sections.filter(
             is_active=True,
@@ -174,6 +177,7 @@ class FormDraftSaveService:
         return NormalizedFormPayload(
             normal_fields=normal_fields,
             repeatable_groups=repeatable_groups,
+            field_styles=field_styles,
         )
 
     @classmethod

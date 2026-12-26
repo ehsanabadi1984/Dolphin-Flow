@@ -9,6 +9,7 @@ class OperatorFormSerializer:
         permission_can_edit=None,
         value="",
         display_value="",
+        text_color="",
         choices=None,
         parent_code=None,
         device_types=None,
@@ -29,6 +30,9 @@ class OperatorFormSerializer:
             "choices": choices or [],
             "parent_code": parent_code,
         }
+
+        if text_color:
+            data["text_color"] = text_color
 
         if device_types is not None:
             data["device_types"] = device_types

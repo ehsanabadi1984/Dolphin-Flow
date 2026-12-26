@@ -263,6 +263,46 @@ class FormDraftSaveServiceContractTests(TestCase):
         self.assertEqual(form_data.data, {"customer_name": "Updated"})
         self.assertEqual(result.form_data.pk, form_data.pk)
 
+    def test_color_only_change_is_persisted_without_changing_text_value(self):
+        FormData.objects.create(
+            instance=self.instance,
+            data={"customer_name": "Original"},
+            field_styles={"customer_name": "#000000"},
+        )
+
+        result = self.call(
+            submitted_data={
+                "__field_styles__": {"customer_name": "#D32F2F"},
+            },
+        )
+
+        form_data = FormData.objects.get(instance=self.instance)
+        self.assertEqual(form_data.data, {"customer_name": "Original"})
+        self.assertEqual(
+            form_data.field_styles,
+            {"customer_name": "#D32F2F"},
+        )
+        self.assertTrue(result.saved)
+
+    def test_invalid_normal_field_color_is_rejected_before_persistence(self):
+        FormData.objects.create(
+            instance=self.instance,
+            data={"customer_name": "Original"},
+            field_styles={"customer_name": "#000000"},
+        )
+
+        with self.assertRaises(ValidationError):
+            self.call(
+                submitted_data={
+                    "customer_name": "Original",
+                    "__field_styles__": {"customer_name": "red; background:url(x)"},
+                },
+            )
+
+        form_data = FormData.objects.get(instance=self.instance)
+        self.assertEqual(form_data.data, {"customer_name": "Original"})
+        self.assertEqual(form_data.field_styles, {"customer_name": "#000000"})
+
     def test_invalid_normal_field_value_is_rejected_before_persistence(self):
         number_field = FormField.objects.create(
             section=self.section,

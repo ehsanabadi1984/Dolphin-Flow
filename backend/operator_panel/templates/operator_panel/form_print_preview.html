@@ -108,7 +108,7 @@
             {% if item.type == "field" %}
               <div class="field{% if item.keep_value_together %} field-wide-number{% endif %}">
                 <span class="field-label">{{ item.label }}</span>
-                <div class="field-value{% if item.keep_value_together %} keep-value-together{% endif %}">{% if item.value != "" and item.value != None %}{% if item.is_boolean %}<span class="boolean-mark{% if item.boolean_checked %} is-checked{% endif %}" role="img" aria-label="{% if item.boolean_checked %}بله{% else %}خیر{% endif %}"></span>{% else %}{{ item.value }}{% endif %}{% else %}<span class="empty">—</span>{% endif %}</div>
+                <div class="field-value{% if item.keep_value_together %} keep-value-together{% endif %}"{% if item.text_color %} style="color: {{ item.text_color }};"{% endif %}>{% if item.value != "" and item.value != None %}{% if item.is_boolean %}<span class="boolean-mark{% if item.boolean_checked %} is-checked{% endif %}" role="img" aria-label="{% if item.boolean_checked %}بله{% else %}خیر{% endif %}"></span>{% else %}{{ item.value }}{% endif %}{% else %}<span class="empty">—</span>{% endif %}</div>
               </div>
             {% elif item.type == "group" %}
               {% include "operator_panel/partials/print_group.html" with item=item %}

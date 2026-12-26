@@ -5,6 +5,7 @@ from django.core.exceptions import PermissionDenied
 from django.test import SimpleTestCase
 
 from workflow.form_print_services import FormPrintDataService
+from workflow.models import FormField
 
 
 class FormPrintDataServiceTests(SimpleTestCase):
@@ -27,6 +28,8 @@ class FormPrintDataServiceTests(SimpleTestCase):
             pk=10,
             label="Visible field",
             order=1,
+            field_type=FormField.FieldType.TEXT,
+            FieldType=FormField.FieldType,
         )
         self.dynamic_form = {
             "form": self.form,
@@ -38,6 +41,7 @@ class FormPrintDataServiceTests(SimpleTestCase):
                             "field": self.visible_field,
                             "value": "visible-value",
                             "display_value": "visible-value",
+                            "text_color": "#D32F2F",
                         }
                     ],
                     "repeatable_groups": [],
@@ -84,6 +88,14 @@ class FormPrintDataServiceTests(SimpleTestCase):
         self.assertEqual(
             result["sections"][0]["items"][0]["label"],
             "Visible field",
+        )
+
+    def test_normal_field_color_is_included_in_print_data(self):
+        result = self._prepare()
+
+        self.assertEqual(
+            result["sections"][0]["items"][0]["text_color"],
+            "#D32F2F",
         )
 
     def test_disabled_print_field_is_omitted(self):

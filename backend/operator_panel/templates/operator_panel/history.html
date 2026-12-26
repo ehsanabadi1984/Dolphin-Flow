@@ -44,15 +44,17 @@
                   <tr>
                     <td>{{ field.display_label|default:field.label }}</td>
                     <td>
-                      {% if field.display_value is not None %}
-                        {{ field.display_value }}
-                      {% elif field.value is not None %}
-                        {{ field.value }}
-                      {% elif field.file %}
+                      <span{% if field.text_color %} style="color: {{ field.text_color }};"{% endif %}>
+                        {% if field.display_value is not None %}
+                          {{ field.display_value }}
+                        {% elif field.value is not None %}
+                          {{ field.value }}
+                        {% elif field.file %}
                         {{ field.file.name }} ({{ field.file.size }} bytes{% if field.file.content_type %}, {{ field.file.content_type }}{% endif %})
-                      {% else %}
-                        —
-                      {% endif %}
+                        {% else %}
+                          —
+                        {% endif %}
+                      </span>
                     </td>
                   </tr>
                 {% endfor %}

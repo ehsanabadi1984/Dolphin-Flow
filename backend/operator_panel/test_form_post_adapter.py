@@ -62,6 +62,26 @@ class FormPostAdapterTests(TestCase):
             ],
         })
 
+    def test_adapts_color_for_normal_text_field_only(self):
+        post = QueryDict("", mutable=True)
+        post.update({
+            "name": "Ehsan",
+            "__field_color_enabled__name": "1",
+            "__field_color__name": "#D32F2F",
+        })
+
+        payload = OperatorPanelFormPostAdapter.adapt(
+            form=self.form,
+            submitted_data=post,
+        )
+
+        self.assertEqual(payload["name"], "Ehsan")
+        self.assertEqual(
+            payload["__field_styles__"],
+            {"name": "#D32F2F"},
+        )
+        self.assertNotIn("title", payload.get("__field_styles__", {}))
+
     def test_normal_boolean_values_are_normalized(self):
         post = QueryDict("", mutable=True)
         post.setlist("enabled_normal", ["false", "on"])

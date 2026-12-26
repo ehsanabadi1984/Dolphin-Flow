@@ -47,6 +47,8 @@ class NormalFieldChange:
     field: FormField
     submitted_value: object
     persisted_value: object
+    submitted_style: str
+    persisted_style: str
     changed: bool
 
 
@@ -138,6 +140,11 @@ class FormDraftDiffService:
             if form_data is not None and isinstance(form_data.data, dict)
             else {}
         )
+        persisted_styles = (
+            form_data.field_styles
+            if form_data is not None and isinstance(form_data.field_styles, dict)
+            else {}
+        )
 
         fields = [
             field
@@ -150,21 +157,50 @@ class FormDraftDiffService:
 
         changes = []
         for field in fields:
-            if field.code not in normalized_payload.normal_fields:
+            if (
+                field.code not in normalized_payload.normal_fields
+                and field.code not in normalized_payload.field_styles
+            ):
                 continue
 
-            submitted_value = normalized_payload.normal_fields[field.code]
             persisted_value = persisted_data.get(field.code)
+            submitted_value = normalized_payload.normal_fields.get(
+                field.code,
+                persisted_value,
+            )
+            style_supported = field.field_type in (
+                FormField.FieldType.TEXT,
+                FormField.FieldType.TEXTAREA,
+            )
+            submitted_style = (
+                normalized_payload.field_styles.get(
+                    field.code,
+                    persisted_styles.get(field.code, ""),
+                )
+                if style_supported
+                else ""
+            )
+            persisted_style = (
+                persisted_styles.get(field.code, "")
+                if style_supported
+                else ""
+            )
+            value_changed = cls._values_equal(
+                field=field,
+                submitted_value=submitted_value,
+                persisted_value=persisted_value,
+            ) is False
             changes.append(
                 NormalFieldChange(
                     field=field,
                     submitted_value=submitted_value,
                     persisted_value=persisted_value,
-                    changed=cls._values_equal(
-                        field=field,
-                        submitted_value=submitted_value,
-                        persisted_value=persisted_value,
-                    ) is False,
+                    submitted_style=submitted_style,
+                    persisted_style=persisted_style,
+                    changed=(
+                        value_changed
+                        or submitted_style != persisted_style
+                    ),
                 )
             )
 

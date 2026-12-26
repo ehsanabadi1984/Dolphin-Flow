@@ -569,6 +569,12 @@ class WorkflowStepExecution(models.Model):
         blank=True,
     )
 
+    field_styles = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name="سبک نمایشی فیلدهای عادی",
+    )
+
     is_submitted = models.BooleanField(
         default=False,
     )

@@ -50,6 +50,11 @@ class FormDraftCurrentStatePayloadService:
             if form_data is not None
             else {}
         )
+        persisted_field_styles = (
+            form_data.field_styles
+            if form_data is not None and isinstance(form_data.field_styles, dict)
+            else {}
+        )
 
         normal_fields = {}
         for section in form.sections.filter(is_active=True).order_by("order", "id"):
@@ -93,6 +98,11 @@ class FormDraftCurrentStatePayloadService:
         return NormalizedFormPayload(
             normal_fields=normal_fields,
             repeatable_groups=repeatable_groups,
+            field_styles={
+                code: color
+                for code, color in persisted_field_styles.items()
+                if code in normal_fields
+            },
         )
 
     @classmethod

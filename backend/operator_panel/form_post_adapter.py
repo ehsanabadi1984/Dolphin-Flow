@@ -19,6 +19,7 @@ class OperatorPanelFormPostAdapter:
             raise ValidationError("داده‌های فرم ارسال نشده است.")
 
         payload = {}
+        field_styles = {}
 
         for section in form.sections.filter(is_active=True).prefetch_related(
             "fields",
@@ -36,6 +37,22 @@ class OperatorPanelFormPostAdapter:
                         key=field.code,
                         field=field,
                     )
+                if (
+                    field.is_active
+                    and field.repeatable_group_id is None
+                    and field.field_type in (
+                        FormField.FieldType.TEXT,
+                        FormField.FieldType.TEXTAREA,
+                    )
+                ):
+                    enabled_key = f"__field_color_enabled__{field.code}"
+                    color_key = f"__field_color__{field.code}"
+                    if enabled_key in submitted_data or color_key in submitted_data:
+                        field_styles[field.code] = (
+                            submitted_data.get(color_key, "")
+                            if enabled_key in submitted_data
+                            else ""
+                        )
 
             for group in section.repeatable_groups.filter(
                 is_active=True,
@@ -49,6 +66,8 @@ class OperatorPanelFormPostAdapter:
                 if rows is not None:
                     payload[group.code] = rows
 
+        if field_styles:
+            payload["__field_styles__"] = field_styles
         return payload
 
     @classmethod

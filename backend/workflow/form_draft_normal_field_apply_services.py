@@ -19,10 +19,24 @@ class FormDraftNormalFieldApplyService:
 
         form_data, _ = FormData.objects.get_or_create(instance=instance)
         data = form_data.data if isinstance(form_data.data, dict) else {}
+        field_styles = (
+            form_data.field_styles
+            if isinstance(form_data.field_styles, dict)
+            else {}
+        )
 
         for change in changes:
             data[change.field.code] = change.submitted_value
+            if change.field.field_type in (
+                change.field.FieldType.TEXT,
+                change.field.FieldType.TEXTAREA,
+            ):
+                if change.submitted_style:
+                    field_styles[change.field.code] = change.submitted_style
+                else:
+                    field_styles.pop(change.field.code, None)
 
         form_data.data = data
-        form_data.save(update_fields=["data", "updated_at"])
+        form_data.field_styles = field_styles
+        form_data.save(update_fields=["data", "field_styles", "updated_at"])
         return form_data

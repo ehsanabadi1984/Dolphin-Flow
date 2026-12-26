@@ -320,6 +320,7 @@ class FormPrintDataService:
                 else field.label
             ),
             "value": value if value is not None else "",
+            "text_color": field_context.get("text_color", ""),
             "is_boolean": is_boolean,
             "boolean_checked": boolean_checked,
             "keep_value_together": field.field_type in (
