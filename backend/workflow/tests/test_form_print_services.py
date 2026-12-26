@@ -75,6 +75,7 @@ class FormPrintDataServiceTests(SimpleTestCase):
             return FormPrintDataService.prepare(
                 instance=self.instance,
                 user=SimpleNamespace(pk=99, is_authenticated=True, is_active=True),
+                step=self.step,
             )
 
     def test_only_fields_in_permission_filtered_form_context_are_copied(self):
@@ -167,6 +168,7 @@ class FormPrintDataServiceTests(SimpleTestCase):
                         is_authenticated=True,
                         is_active=True,
                     ),
+                    step=self.step,
                 )
 
         build_form.assert_not_called()
