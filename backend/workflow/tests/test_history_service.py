@@ -112,6 +112,15 @@ class HistoryServiceTests(TestCase):
         )
         return instance
 
+    def _grant_step_execute(self, step=None):
+        WorkflowPermission.objects.create(
+            workflow=self.workflow,
+            step=step or self.step,
+            user=self.user,
+            action=WorkflowPermission.Action.EXECUTE,
+            effect=WorkflowPermission.Effect.ALLOW,
+        )
+
     def test_history_group_selection_enables_all_descendant_group_fields(self):
         child_group = FormRepeatableGroup.objects.create(
             section=self.section,
@@ -1488,6 +1497,7 @@ class HistoryServiceTests(TestCase):
             user=self.user,
             role=WorkflowMembership.Role.EXECUTOR,
         )
+        self._grant_step_execute()
         transition = WorkflowTransition.objects.create(
             workflow=self.workflow,
             from_step=self.step,
@@ -1554,6 +1564,8 @@ class HistoryServiceTests(TestCase):
             user=self.user,
             role=WorkflowMembership.Role.EXECUTOR,
         )
+        self._grant_step_execute()
+        self._grant_step_execute(second_step)
         for transition in (first_transition, second_transition):
             WorkflowPermission.objects.create(
                 workflow=self.workflow,
@@ -1630,6 +1642,7 @@ class HistoryServiceTests(TestCase):
             user=self.user,
             role=WorkflowMembership.Role.EXECUTOR,
         )
+        self._grant_step_execute()
         transition = WorkflowTransition.objects.create(
             workflow=self.workflow,
             from_step=self.step,
@@ -1797,6 +1810,7 @@ class HistoryServiceTests(TestCase):
             user=self.user,
             role=WorkflowMembership.Role.EXECUTOR,
         )
+        self._grant_step_execute()
 
         transition = WorkflowTransition.objects.create(
             workflow=self.workflow,
