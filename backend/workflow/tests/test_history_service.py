@@ -104,6 +104,7 @@ class HistoryServiceTests(TestCase):
             instance=instance,
             workflow_step=self.step,
             performed_by=self.user,
+            assigned_to=self.user,
         )
         FormData.objects.create(
             instance=instance,
