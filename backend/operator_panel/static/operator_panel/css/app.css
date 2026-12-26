@@ -3071,3 +3071,24 @@ body.df-modal-open {
 .df-share-inbox-file-details dt { color:var(--text-secondary); font-size:12px; }
 .df-share-inbox-file-details dd { margin:0; overflow-wrap:anywhere; font-size:13px; }
 @media(max-width:520px) { .df-share-inbox-file-details { grid-template-columns:1fr; gap:3px; } }
+
+
+/* Compact color swatch for normal TEXT and TEXTAREA fields. */
+.workflow-instance .df-field-text-color {
+    display: flex;
+    align-items: center;
+    align-self: flex-start;
+    margin-top: 6px;
+}
+
+.workflow-instance .df-field-text-color input[type="color"] {
+    width: 34px;
+    height: 28px;
+    min-width: 34px;
+    min-height: 28px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-input);
+    cursor: pointer;
+}
