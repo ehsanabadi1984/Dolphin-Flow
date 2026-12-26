@@ -14,7 +14,7 @@ test("normal TEXT and TEXTAREA fields receive the selected color immediately", (
     assert.match(appJs, /function syncNormalFieldTextColor\(control\)/);
     assert.match(appJs, /field\.querySelector\('input\[type="text"\], textarea'\)/);
     assert.match(appJs, /document\.addEventListener\("input", \(event\) =>/);
-    assert.match(appJs, /textField\.style\.color = colorPicker\.value;/);
+    assert.match(appJs, /textField\.style\.color = control\.value;/);
     assert.doesNotMatch(appJs, /__field_color_enabled__/);
     assert.match(appJs, /document\.querySelectorAll\("\.df-field-text-color"\)/);
 });
