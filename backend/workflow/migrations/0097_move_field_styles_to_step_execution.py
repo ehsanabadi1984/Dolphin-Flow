@@ -1,5 +1,5 @@
-# Keep ordinary form field styles on the current FormData record.
-from django.db import migrations
+# Move ordinary form field styles onto each step execution snapshot.
+from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
@@ -10,7 +10,16 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.RemoveField(
+            model_name="formdata",
+            name="field_styles",
+        ),
+        migrations.AddField(
             model_name="workflowstepexecution",
             name="field_styles",
+            field=models.JSONField(
+                blank=True,
+                default=dict,
+                verbose_name="سبک نمایشی فیلدهای عادی",
+            ),
         ),
     ]
