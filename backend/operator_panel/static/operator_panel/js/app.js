@@ -19,20 +19,17 @@ function isEditMode() {
  * ---------------------------------------------------------
  */
 
-function syncNormalFieldTextColor(control) {
-    const colorPanel = control.closest(".df-field-text-color");
+function syncNormalFieldTextColor(colorPicker) {
+    const colorPanel = colorPicker.closest(".df-field-text-color");
     if (!colorPanel) return;
 
     const field = colorPanel.closest(".df-form-field");
     if (!field) return;
 
     const textField = field.querySelector('input[type="text"], textarea');
-    const enabled = colorPanel.querySelector('input[type="checkbox"]');
-    const colorPicker = colorPanel.querySelector('input[type="color"]');
+    if (!textField) return;
 
-    if (!textField || !enabled || !colorPicker) return;
-
-    textField.style.color = enabled.checked ? colorPicker.value : "";
+    textField.style.color = colorPicker.value;
 }
 
 // Apply the saved color immediately when an editable form is opened.
@@ -48,11 +45,6 @@ document.addEventListener("input", (event) => {
     }
 });
 
-document.addEventListener("change", (event) => {
-    if (event.target.matches('.df-field-text-color input[type="checkbox"]')) {
-        syncNormalFieldTextColor(event.target);
-    }
-});
 
 /*
  * ---------------------------------------------------------
