@@ -569,12 +569,6 @@ class WorkflowStepExecution(models.Model):
         blank=True,
     )
 
-    field_styles = models.JSONField(
-        default=dict,
-        blank=True,
-        verbose_name="سبک نمایشی فیلدهای عادی",
-    )
-
     is_submitted = models.BooleanField(
         default=False,
     )
@@ -3288,6 +3282,12 @@ class FormData(models.Model):
         WorkflowInstance,
         on_delete=models.PROTECT,
         related_name="form_data",
+    )
+
+    field_styles = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name="سبک نمایشی فیلدهای عادی",
     )
 
     data = models.JSONField(
