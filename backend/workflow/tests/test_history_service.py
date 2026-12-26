@@ -1545,6 +1545,7 @@ class HistoryServiceTests(TestCase):
             name="Repair Review",
             code="REPAIR_REVIEW",
             order=2,
+            assigned_to=self.user,
         )
         first_transition = WorkflowTransition.objects.create(
             workflow=self.workflow,
