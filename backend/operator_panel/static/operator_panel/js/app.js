@@ -19,8 +19,8 @@ function isEditMode() {
  * ---------------------------------------------------------
  */
 
-function syncNormalFieldTextColor(colorPicker) {
-    const colorPanel = colorPicker.closest(".df-field-text-color");
+function syncNormalFieldTextColor(control) {
+    const colorPanel = control.closest(".df-field-text-color");
     if (!colorPanel) return;
 
     const field = colorPanel.closest(".df-form-field");
@@ -29,7 +29,7 @@ function syncNormalFieldTextColor(colorPicker) {
     const textField = field.querySelector('input[type="text"], textarea');
     if (!textField) return;
 
-    textField.style.color = colorPicker.value;
+    textField.style.color = control.value;
 }
 
 // Apply the saved color immediately when an editable form is opened.
