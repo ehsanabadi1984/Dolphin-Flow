@@ -66,7 +66,6 @@ class FormPostAdapterTests(TestCase):
         post = QueryDict("", mutable=True)
         post.update({
             "name": "Ehsan",
-            "__field_color_enabled__name": "1",
             "__field_color__name": "#D32F2F",
         })
 
