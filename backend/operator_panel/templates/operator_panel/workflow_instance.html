@@ -128,20 +128,12 @@
                       value="{{ item.display_value|default:item.value|default:'' }}"
                     />
                     <div class="df-field-text-color">
-                      <label>
-                        <input
-                          type="checkbox"
-                          name="__field_color_enabled__{{ item.field.code }}"
-                          value="1"
-                          {% if item.text_color %}checked{% endif %}
-                        />
-                        اعمال رنگ متن
-                      </label>
                       <input
                         type="color"
                         name="__field_color__{{ item.field.code }}"
                         value="{{ item.text_color|default:'#000000' }}"
                         aria-label="رنگ متن {{ item.field.label }}"
+                        title="انتخاب رنگ متن"
                       />
                     </div>
 
@@ -152,20 +144,12 @@
                       name="{{ item.field.code }}"
                     >{{ item.value|default:'' }}</textarea>
                     <div class="df-field-text-color">
-                      <label>
-                        <input
-                          type="checkbox"
-                          name="__field_color_enabled__{{ item.field.code }}"
-                          value="1"
-                          {% if item.text_color %}checked{% endif %}
-                        />
-                        اعمال رنگ متن
-                      </label>
                       <input
                         type="color"
                         name="__field_color__{{ item.field.code }}"
                         value="{{ item.text_color|default:'#000000' }}"
                         aria-label="رنگ متن {{ item.field.label }}"
+                        title="انتخاب رنگ متن"
                       />
                     </div>
 
