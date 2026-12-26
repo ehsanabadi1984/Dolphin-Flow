@@ -320,6 +320,7 @@ class DynamicFormServiceTests(TestCase):
             instance=instance,
             workflow_step=self.step_one,
             performed_by=self.user,
+            assigned_to=self.user,
         )
 
         return instance
