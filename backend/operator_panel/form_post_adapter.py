@@ -45,13 +45,11 @@ class OperatorPanelFormPostAdapter:
                         FormField.FieldType.TEXTAREA,
                     )
                 ):
-                    enabled_key = f"__field_color_enabled__{field.code}"
                     color_key = f"__field_color__{field.code}"
-                    if enabled_key in submitted_data or color_key in submitted_data:
-                        field_styles[field.code] = (
-                            submitted_data.get(color_key, "")
-                            if enabled_key in submitted_data
-                            else ""
+                    if color_key in submitted_data:
+                        field_styles[field.code] = submitted_data.get(
+                            color_key,
+                            "",
                         )
 
             for group in section.repeatable_groups.filter(
